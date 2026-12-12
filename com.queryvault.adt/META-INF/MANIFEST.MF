@@ -1,0 +1,15 @@
+Manifest-Version: 1.0
+Bundle-ManifestVersion: 2
+Bundle-Name: Query Vault for ADT
+Bundle-SymbolicName: com.queryvault.adt;singleton:=true
+Bundle-Version: 1.1.0.qualifier
+Bundle-Vendor: local
+Bundle-RequiredExecutionEnvironment: JavaSE-21
+Bundle-ActivationPolicy: lazy
+Require-Bundle: org.eclipse.ui,
+ org.eclipse.core.runtime,
+ org.eclipse.core.resources,
+ org.eclipse.jface,
+ org.eclipse.core.commands
+DynamicImport-Package: com.sap.adt.*
+Automatic-Module-Name: com.queryvault.adt

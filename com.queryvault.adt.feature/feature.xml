@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature
+      id="com.queryvault.adt.feature"
+      label="Query Vault for ADT"
+      version="1.1.0.qualifier"
+      provider-name="local">
+
+   <description>
+      Saved, parameterized ABAP SQL queries for ABAP Development Tools: run on several systems at once, export results as XML.
+   </description>
+
+   <license>
+      Personal tool. No warranty.
+   </license>
+
+   <plugin
+         id="com.queryvault.adt"
+         version="0.0.0"/>
+
+</feature>

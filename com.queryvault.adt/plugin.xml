@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?eclipse version="3.4"?>
+<plugin>
+   <extension point="org.eclipse.ui.views">
+      <category id="com.queryvault.adt.category" name="Query Vault"/>
+      <view id="com.queryvault.adt.views.library"
+            name="Query Vault"
+            category="com.queryvault.adt.category"
+            class="com.queryvault.adt.ui.QueryVaultView"/>
+      <view id="com.queryvault.adt.views.results"
+            name="Query Vault Results"
+            category="com.queryvault.adt.category"
+            class="com.queryvault.adt.ui.ResultsView"/>
+   </extension>
+   <extension point="org.eclipse.ui.commands">
+      <command id="com.queryvault.adt.open" name="Open Query Vault"
+               defaultHandler="com.queryvault.adt.ui.OpenVaultHandler"/>
+   </extension>
+   <extension point="org.eclipse.ui.bindings">
+      <key commandId="com.queryvault.adt.open" sequence="M1+M3+Q"
+           schemeId="org.eclipse.ui.defaultAcceleratorConfiguration"/>
+   </extension>
+</plugin>
