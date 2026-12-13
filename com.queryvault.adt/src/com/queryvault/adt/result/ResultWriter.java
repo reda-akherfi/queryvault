@@ -30,6 +30,18 @@ public final class ResultWriter {
 
     private ResultWriter() {}
 
+    /** The ALL_RESULTS.xml of the most recent run on disk, or null. Works across Eclipse restarts. */
+    public static File latestBundle(File root) {
+        File best = null;
+        File[] dirs = root.listFiles(File::isDirectory);
+        if (dirs == null) return null;
+        for (File d : dirs) {
+            File b = new File(d, BUNDLE_NAME);
+            if (b.isFile() && (best == null || b.lastModified() > best.lastModified())) best = b;
+        }
+        return best;
+    }
+
     public static File newRunFolder(File root) {
         String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss").format(new Date());
         File dir = new File(root, stamp);

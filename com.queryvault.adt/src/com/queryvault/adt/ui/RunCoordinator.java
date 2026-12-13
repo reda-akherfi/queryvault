@@ -48,6 +48,30 @@ final class RunCoordinator {
             if (d.open() != Window.OK) return;
             values.putAll(d.values());
         }
+        execute(shell, page, queries, systems, values);
+    }
+
+    // The last run, so Ctrl+Alt+Q, L can repeat it without asking again.
+    private static List<SavedQuery> lastQueries;
+    private static List<AdtSystem> lastSystems;
+    private static Map<String, String> lastValues;
+
+    static boolean hasLastRun() { return lastQueries != null; }
+
+    /** Repeats the last run: same queries, same systems, same parameter values. */
+    static void rerunLast(Shell shell, IWorkbenchPage page) {
+        if (lastQueries == null) {
+            MessageDialog.openInformation(shell, "Query Vault", "Nothing has been run yet in this Eclipse session.");
+            return;
+        }
+        execute(shell, page, lastQueries, lastSystems, lastValues);
+    }
+
+    private static void execute(Shell shell, IWorkbenchPage page, List<SavedQuery> queries, List<AdtSystem> systems,
+            Map<String, String> values) {
+        lastQueries = new ArrayList<>(queries);
+        lastSystems = new ArrayList<>(systems);
+        lastValues = new LinkedHashMap<>(values);
 
         List<AdtSystem> ready = new ArrayList<>();
         for (AdtSystem s : systems) {

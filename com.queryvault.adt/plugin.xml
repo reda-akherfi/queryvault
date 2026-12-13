@@ -12,12 +12,61 @@
             category="com.queryvault.adt.category"
             class="com.queryvault.adt.ui.ResultsView"/>
    </extension>
+   <!-- Commands appear under the "Query Vault" category in Window > Preferences > General > Keys, where keys can be changed. -->
    <extension point="org.eclipse.ui.commands">
-      <command id="com.queryvault.adt.open" name="Open Query Vault"
-               defaultHandler="com.queryvault.adt.ui.OpenVaultHandler"/>
+      <category id="com.queryvault.adt.commands" name="Query Vault"/>
+      <command id="com.queryvault.adt.open" categoryId="com.queryvault.adt.commands"
+               name="Open Query Vault" description="Show the vault with the cursor in the search box"
+               defaultHandler="com.queryvault.adt.ui.VaultCommands"/>
+      <command id="com.queryvault.adt.showResults" categoryId="com.queryvault.adt.commands"
+               name="Show Query Vault Results" description="Bring the results view to the front"
+               defaultHandler="com.queryvault.adt.ui.VaultCommands"/>
+      <command id="com.queryvault.adt.rerun" categoryId="com.queryvault.adt.commands"
+               name="Run Last Query Vault Run Again" description="Repeat the last run: same queries, systems and parameter values"
+               defaultHandler="com.queryvault.adt.ui.VaultCommands"/>
+      <command id="com.queryvault.adt.newQuery" categoryId="com.queryvault.adt.commands"
+               name="New Query Vault Query" description="Open the dialog to add a query to the vault"
+               defaultHandler="com.queryvault.adt.ui.VaultCommands"/>
+      <command id="com.queryvault.adt.copyPath" categoryId="com.queryvault.adt.commands"
+               name="Copy Query Vault Results File Path" description="Copy the path of the last run's ALL_RESULTS.xml (paste it into an upload dialog)"
+               defaultHandler="com.queryvault.adt.ui.VaultCommands"/>
+      <command id="com.queryvault.adt.copyText" categoryId="com.queryvault.adt.commands"
+               name="Copy Query Vault Results as Text" description="Copy the last run's results as compact tab-separated text"
+               defaultHandler="com.queryvault.adt.ui.VaultCommands"/>
+      <command id="com.queryvault.adt.openFolder" categoryId="com.queryvault.adt.commands"
+               name="Show Query Vault Results Folder" description="Open the last run's folder in Windows Explorer"
+               defaultHandler="com.queryvault.adt.ui.VaultCommands"/>
    </extension>
+   <!-- Default keys: press Ctrl+Alt+Q, release, then a letter (Eclipse shows the list after Ctrl+Alt+Q).
+        The second variant also accepts the letter while Ctrl+Alt are still held down. -->
    <extension point="org.eclipse.ui.bindings">
-      <key commandId="com.queryvault.adt.open" sequence="M1+M3+Q"
+      <key commandId="com.queryvault.adt.open" sequence="M1+M3+Q Q"
+           schemeId="org.eclipse.ui.defaultAcceleratorConfiguration"/>
+      <key commandId="com.queryvault.adt.open" sequence="M1+M3+Q M1+M3+Q"
+           schemeId="org.eclipse.ui.defaultAcceleratorConfiguration"/>
+      <key commandId="com.queryvault.adt.showResults" sequence="M1+M3+Q R"
+           schemeId="org.eclipse.ui.defaultAcceleratorConfiguration"/>
+      <key commandId="com.queryvault.adt.showResults" sequence="M1+M3+Q M1+M3+R"
+           schemeId="org.eclipse.ui.defaultAcceleratorConfiguration"/>
+      <key commandId="com.queryvault.adt.rerun" sequence="M1+M3+Q L"
+           schemeId="org.eclipse.ui.defaultAcceleratorConfiguration"/>
+      <key commandId="com.queryvault.adt.rerun" sequence="M1+M3+Q M1+M3+L"
+           schemeId="org.eclipse.ui.defaultAcceleratorConfiguration"/>
+      <key commandId="com.queryvault.adt.newQuery" sequence="M1+M3+Q N"
+           schemeId="org.eclipse.ui.defaultAcceleratorConfiguration"/>
+      <key commandId="com.queryvault.adt.newQuery" sequence="M1+M3+Q M1+M3+N"
+           schemeId="org.eclipse.ui.defaultAcceleratorConfiguration"/>
+      <key commandId="com.queryvault.adt.copyPath" sequence="M1+M3+Q C"
+           schemeId="org.eclipse.ui.defaultAcceleratorConfiguration"/>
+      <key commandId="com.queryvault.adt.copyPath" sequence="M1+M3+Q M1+M3+C"
+           schemeId="org.eclipse.ui.defaultAcceleratorConfiguration"/>
+      <key commandId="com.queryvault.adt.copyText" sequence="M1+M3+Q T"
+           schemeId="org.eclipse.ui.defaultAcceleratorConfiguration"/>
+      <key commandId="com.queryvault.adt.copyText" sequence="M1+M3+Q M1+M3+T"
+           schemeId="org.eclipse.ui.defaultAcceleratorConfiguration"/>
+      <key commandId="com.queryvault.adt.openFolder" sequence="M1+M3+Q F"
+           schemeId="org.eclipse.ui.defaultAcceleratorConfiguration"/>
+      <key commandId="com.queryvault.adt.openFolder" sequence="M1+M3+Q M1+M3+F"
            schemeId="org.eclipse.ui.defaultAcceleratorConfiguration"/>
    </extension>
 </plugin>

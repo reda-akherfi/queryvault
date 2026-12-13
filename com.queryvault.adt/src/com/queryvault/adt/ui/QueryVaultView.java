@@ -118,6 +118,12 @@ public class QueryVaultView extends ViewPart {
         button(buttons, "Open vault folder", () -> Desktop.reveal(library.file()));
         button(buttons, "Reload", this::reload);
 
+        Label keys = new Label(parent, SWT.NONE);
+        keys.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+        keys.setForeground(parent.getDisplay().getSystemColor(SWT.COLOR_DARK_GRAY));
+        keys.setText("Ctrl+Alt+Q, then:  Q vault · R results · L run last again · N new query · "
+                + "C copy results path · T copy as text · F results folder");
+
         reload();
         refreshSystems(true);
     }
@@ -250,14 +256,14 @@ public class QueryVaultView extends ViewPart {
         }
     }
 
-    private void runSelected() {
+    void runSelected() {
         List<SavedQuery> sel = selectedQueries();
         if (sel.isEmpty()) return;
         refreshSystems(false);
         RunCoordinator.run(getSite().getShell(), getSite().getPage(), sel, selectedSystems());
     }
 
-    private void newQuery() {
+    void newQuery() {
         SavedQuery q = new SavedQuery();
         QueryEditDialog d = new QueryEditDialog(getSite().getShell(), q, "New query");
         if (d.open() == Window.OK) {

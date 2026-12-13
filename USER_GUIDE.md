@@ -12,7 +12,7 @@ Nothing is installed or configured in SAP. The plug-in reuses each ADT project's
 2. Untick **Contact all update sites during install to find required software**.
 3. Tick **Query Vault for ADT**, then click Next and Finish. If it warns about unsigned content, choose **Install anyway**. Restart when asked.
 4. Go to **Window > Show View > Other… > Query Vault** and open both *Query Vault* and *Query Vault Results*.
-   Shortcut: **Ctrl+Alt+Q** jumps to the search box.
+   Keyboard: **Ctrl+Alt+Q, Q** jumps to the search box (see *Keyboard shortcuts* below).
 
 **To update:** do the same steps with the `Query Vault` site selected; the new version shows up as an update. Don't use *Help > Check for Updates*: it checks every site, not just this one.
 **To remove:** go to **Help > About > Installation Details**, select *Query Vault for ADT* and click **Uninstall**.
@@ -44,6 +44,27 @@ Each run produces one tab per *system × query*. Ctrl+C on selected rows copies 
 - **Copy file path**: in the chat's upload dialog, paste it into the *File name* box and press Enter. That's one upload for the whole run.
 - **Show in Explorer**: opens the folder with `ALL_RESULTS.xml` selected, so you can drag it into the chat.
 - **Copy as XML / Copy as text**: lets you skip the file and paste straight into the chat. *Text* is the most compact format.
+
+---
+
+### Keyboard shortcuts
+
+Every shortcut is **Ctrl+Alt+Q, then a letter**. Press Ctrl+Alt+Q, let go, and press the letter. You can also keep Ctrl+Alt held while pressing the letter. After Ctrl+Alt+Q, Eclipse shows a small popup listing the letters.
+
+| Keys | Does |
+|---|---|
+| Ctrl+Alt+Q, **Q** | Open the vault with the cursor in the search box |
+| Ctrl+Alt+Q, **R** | Show the **R**esults view |
+| Ctrl+Alt+Q, **L** | Run the **L**ast run again: same queries, systems and parameter values, without asking |
+| Ctrl+Alt+Q, **N** | **N**ew query |
+| Ctrl+Alt+Q, **C** | **C**opy the path of the last run's `ALL_RESULTS.xml`, to paste into an upload dialog |
+| Ctrl+Alt+Q, **T** | Copy the last run's results as **T**ext |
+| Ctrl+Alt+Q, **F** | Open the last run's **F**older in Explorer |
+
+C, T and F also work after an Eclipse restart: they fall back to the newest run saved on disk.
+To change any of these keys, go to **Window > Preferences > General > Keys** and type `Query Vault` in the filter.
+
+Inside the vault list: **Enter** runs, **F2** edits, **Del** deletes, **Ctrl+N** creates a new query, and **↓** from the search box moves into the list.
 
 ---
 

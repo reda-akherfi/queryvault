@@ -89,6 +89,19 @@ public class ResultsView extends ViewPart {
         }
     }
 
+    // ------------------------------------------------------------------ used by the keyboard commands
+
+    File bundle() { return bundle; }
+
+    List<QueryResult> results() { return results; }
+
+    void showMessage(String text) {
+        if (!status.isDisposed()) {
+            status.setText(text);
+            status.getParent().layout();
+        }
+    }
+
     // ------------------------------------------------------------------ run lifecycle (UI thread)
 
     long beginRun(int expectedResults) {
