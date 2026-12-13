@@ -123,7 +123,7 @@ public class QueryVaultView extends ViewPart {
         keys.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
         keys.setForeground(parent.getDisplay().getSystemColor(SWT.COLOR_DARK_GRAY));
         keys.setText("Ctrl+Alt+Q, then:  V quick run from clipboard · Q vault · R results · L run last again · "
-                + "N new query · C copy results path · T copy as text · F results folder");
+                + "N new query · C copy results folder path · T copy as text · F results folder");
 
         reload();
         refreshSystems(true);

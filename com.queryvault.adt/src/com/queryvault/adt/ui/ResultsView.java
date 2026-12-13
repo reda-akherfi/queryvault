@@ -53,8 +53,8 @@ public class ResultsView extends ViewPart {
 
         Composite buttons = new Composite(top, SWT.NONE);
         buttons.setLayout(new RowLayout(SWT.HORIZONTAL));
-        fileButtons.add(button(buttons, "Copy file path", "Paste into the browser's upload dialog (Ctrl+V in the file name box)",
-                () -> Desktop.copy(bundle.getAbsolutePath())));
+        fileButtons.add(button(buttons, "Copy folder path", "Copies the run folder. Paste it into the upload dialog's address or file name box to open the folder there",
+                () -> Desktop.copy(Desktop.folderPath(bundle))));
         fileButtons.add(button(buttons, "Show in Explorer", "Opens the run folder with ALL_RESULTS.xml selected",
                 () -> Desktop.reveal(bundle)));
         fileButtons.add(button(buttons, "Copy as XML", "Whole run as XML text, to paste instead of uploading",
@@ -143,8 +143,8 @@ public class ResultsView extends ViewPart {
         String done = "Done: " + ordered.size() + " result(s)" + (failed > 0 ? ", " + failed + " failed" : "")
                 + ".  Saved to " + bundle.getParentFile().getName() + "\\" + bundle.getName();
         if (copyPath) {
-            Desktop.copy(bundle.getAbsolutePath());
-            done += "  ✓ path copied: paste it into the upload box";
+            Desktop.copy(Desktop.folderPath(bundle));
+            done += "  ✓ folder path copied: paste it into the upload dialog";
         }
         status.setText(done);
         status.getParent().layout();

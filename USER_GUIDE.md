@@ -27,8 +27,8 @@ Nothing is installed or configured in SAP. The plug-in reuses each ADT project's
 ### Quick mode in practice
 1. Copy the code block from the chat.
 2. In Eclipse, press **Ctrl+Alt+Q, V** (or click **⚡ Quick run** in the vault).
-3. Every query runs on its systems in parallel, and the results open in tabs. When the run finishes, **the path of `ALL_RESULTS.xml` is already on your clipboard**.
-4. In the chat, click the upload button and paste (Ctrl+V) into the *File name* box, then press Enter.
+3. Every query runs on its systems in parallel, and the results open in tabs. When the run finishes, **the path of the run's folder is already on your clipboard** (e.g. `…\results\20261213_091754 - Chaining test\`).
+4. In the chat, click the upload button, paste (Ctrl+V) into the *File name* box and press Enter. The dialog jumps to the run folder; double-click `ALL_RESULTS.xml`.
 
 There are no dialogs in between, unless a system needs a logon or the batch contains `{{placeholders}}`.
 
@@ -113,7 +113,7 @@ Each run produces one tab per *system × query*. Ctrl+C on selected rows copies 
 ```
 
 **Getting results to Claude.** The Results view has four buttons:
-- **Copy file path**: in the chat's upload dialog, paste it into the *File name* box and press Enter. That's one upload for the whole run.
+- **Copy folder path**: in the chat's upload dialog, paste it into the *File name* box and press Enter. The dialog opens the run folder; pick `ALL_RESULTS.xml` (or any other file of the run).
 - **Show in Explorer**: opens the folder with `ALL_RESULTS.xml` selected, so you can drag it into the chat.
 - **Copy as XML / Copy as text**: lets you skip the file and paste straight into the chat. *Text* is the most compact format.
 
@@ -130,7 +130,7 @@ Every shortcut is **Ctrl+Alt+Q, then a letter**. Press Ctrl+Alt+Q, let go, and p
 | Ctrl+Alt+Q, **R** | Show the **R**esults view |
 | Ctrl+Alt+Q, **L** | Run the **L**ast run again (history or quick): same queries, systems and values, without asking |
 | Ctrl+Alt+Q, **N** | **N**ew query |
-| Ctrl+Alt+Q, **C** | **C**opy the path of the last run's `ALL_RESULTS.xml`, to paste into an upload dialog |
+| Ctrl+Alt+Q, **C** | **C**opy the path of the last run's folder, to paste into an upload dialog |
 | Ctrl+Alt+Q, **T** | Copy the last run's results as **T**ext |
 | Ctrl+Alt+Q, **F** | Open the last run's **F**older in Explorer |
 

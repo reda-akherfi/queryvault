@@ -26,6 +26,12 @@ final class Desktop {
         Program.launch((f.isFile() ? f.getParentFile() : f).getAbsolutePath());
     }
 
+    /** The run folder of a results file, with a trailing backslash, e.g. C:\\...\\results\\20261213_091754 - Title\\ */
+    static String folderPath(File bundle) {
+        String p = bundle.getParentFile().getAbsolutePath();
+        return p.endsWith(File.separator) ? p : p + File.separator;
+    }
+
     /** Text currently on the clipboard, or "" if there is none. */
     static String clipboardText() {
         Clipboard cb = new Clipboard(Display.getCurrent());

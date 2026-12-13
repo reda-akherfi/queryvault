@@ -78,8 +78,8 @@ public class VaultCommands extends AbstractHandler {
                         noResults(shell);
                         break;
                     }
-                    Desktop.copy(b.getAbsolutePath());
-                    feedback(page, "Query Vault: copied " + b.getAbsolutePath() + "  (paste it into the upload dialog)");
+                    Desktop.copy(Desktop.folderPath(b));
+                    feedback(page, "Query Vault: copied " + Desktop.folderPath(b) + "  (paste it into the upload dialog)");
                     break;
                 }
                 case "copyText": {

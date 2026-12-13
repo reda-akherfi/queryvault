@@ -31,7 +31,7 @@
                name="New Query Vault Query" description="Open the dialog to add a query to the vault"
                defaultHandler="com.queryvault.adt.ui.VaultCommands"/>
       <command id="com.queryvault.adt.copyPath" categoryId="com.queryvault.adt.commands"
-               name="Copy Query Vault Results File Path" description="Copy the path of the last run's ALL_RESULTS.xml (paste it into an upload dialog)"
+               name="Copy Query Vault Results Folder Path" description="Copy the path of the last run's folder (paste it into an upload dialog)"
                defaultHandler="com.queryvault.adt.ui.VaultCommands"/>
       <command id="com.queryvault.adt.copyText" categoryId="com.queryvault.adt.commands"
                name="Copy Query Vault Results as Text" description="Copy the last run's results as compact tab-separated text"
