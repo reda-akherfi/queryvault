@@ -110,13 +110,41 @@ public final class Chain {
 
     private static String render(List<String> values, Ref r) {
         boolean raw = r.mods.contains("raw");
-        List<String> items = r.single() ? values.subList(0, 1) : values;
-        StringBuilder sb = new StringBuilder();
-        for (String v : items) {
-            if (sb.length() > 0) sb.append(", ");
-            sb.append(raw ? v.trim() : "'" + v.replace("'", "''") + "'");
+        if (r.single()) {
+            String v = values.get(0);
+            return raw ? v.trim() : "'" + v.replace("'", "''") + "'";
         }
-        return sb.toString();
+        List<String> items = new ArrayList<>();
+        for (String v : values) items.add(raw ? v.trim() : "'" + v.replace("'", "''") + "'");
+        return wrap(items);
+    }
+
+    /** Longest line we produce; ABAP source lines are limited to 255 characters and the console splits longer ones. */
+    static final int MAX_LINE = 180;
+
+    /**
+     * Joins list items with ", " over as many lines as needed, starting and ending on a new line,
+     * so no line gets near the 255-character limit (a literal cut across two lines is a syntax error).
+     * A single short list stays on one line.
+     */
+    public static String wrap(List<String> items) {
+        String oneLine = String.join(", ", items);
+        if (oneLine.length() <= 60 && !oneLine.contains("\n")) return oneLine;
+        StringBuilder sb = new StringBuilder("\n    ");
+        int lineLen = 4;
+        for (int i = 0; i < items.size(); i++) {
+            String item = items.get(i) + (i < items.size() - 1 ? "," : "");
+            if (lineLen > 4 && lineLen + 1 + item.length() > MAX_LINE) {
+                sb.append("\n    ");
+                lineLen = 4;
+            } else if (lineLen > 4) {
+                sb.append(' ');
+                lineLen++;
+            }
+            sb.append(item);
+            lineLen += item.length();
+        }
+        return sb.append("\n").toString();
     }
 
     /** Distinct, non-empty values of one column, in row order. */

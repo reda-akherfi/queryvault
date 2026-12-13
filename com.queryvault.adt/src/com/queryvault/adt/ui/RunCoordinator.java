@@ -368,6 +368,9 @@ final class RunCoordinator {
     /** Runs one statement, or several chunks of a long value list, merging their rows into one result. */
     private static void runStatements(AdtSystem s, QueryResult r, List<String> statements, int maxRows,
             IProgressMonitor monitor) throws Exception {
+        // record what is actually sent before sending, so a failure still shows the expanded SQL
+        r.sql = statements.size() == 1 ? statements.get(0)
+                : String.join("\n\n\" --- next chunk ---\n", statements);
         SubMonitor sub = SubMonitor.convert(monitor, statements.size());
         long total = 0;
         boolean totals = true;
@@ -386,8 +389,6 @@ final class RunCoordinator {
             }
         }
         r.totalRows = totals ? Long.toString(total) : "";
-        r.sql = statements.size() == 1 ? statements.get(0)
-                : String.join("\n\n\" --- next chunk ---\n", statements);
     }
 
     private static QueryResult base(Task t, AdtSystem s, Map<String, String> values) {

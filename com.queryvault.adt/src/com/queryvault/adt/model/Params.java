@@ -111,7 +111,7 @@ public final class Params {
                 if (s.length() >= 2 && s.startsWith("'") && s.endsWith("'")) s = s.substring(1, s.length() - 1);
                 items.add("'" + s.replace("'", "''") + "'");
             }
-            return items.isEmpty() ? "''" : String.join(", ", items);
+            return items.isEmpty() ? "''" : Chain.wrap(items);
         }
         String s = v.trim();
         if (upper) s = s.toUpperCase(Locale.ROOT);
