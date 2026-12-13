@@ -4,6 +4,7 @@ An Eclipse plug-in for ABAP Development Tools that adds a searchable library of 
 
 - **Update site (Eclipse):** `https://reda-akherfi.github.io/queryvault/`
 - **Using it:** see [USER_GUIDE.md](USER_GUIDE.md)
+- **Instruction for Claude (quick mode):** [CLAUDE_INSTRUCTIONS.md](CLAUDE_INSTRUCTIONS.md)
 
 ---
 
@@ -22,9 +23,9 @@ An Eclipse plug-in for ABAP Development Tools that adds a searchable library of 
 | Package | Classes |
 |---|---|
 | `adt` | `AdtBridge`: the only class that talks to ADT (system discovery, logon, `POST /sap/bc/adt/datapreview/freestyle`). `AdtSystem`: one ABAP project |
-| `model` | `SavedQuery`, `QueryLibrary` (reads and writes `queries.xml`), `Params` (`{{placeholder}}` handling), `StateStore`, `VaultFiles`, `StarterQueries` |
+| `model` | `QuickBatch` (parses pasted `#qv` batches), `SavedQuery`, `QueryLibrary` (reads and writes `queries.xml`), `Params` (`{{placeholder}}` handling), `StateStore`, `VaultFiles`, `StarterQueries` |
 | `result` | `QueryResult`, `ResultParser` (ADT XML to rows), `ResultWriter` (XML and text export) |
-| `ui` | `QueryVaultView`, `ResultsView`, `QueryEditDialog`, `ParamDialog`, `RunCoordinator` (background jobs), `Desktop`, `OpenVaultHandler` |
+| `ui` | `QueryVaultView`, `ResultsView`, `QueryEditDialog`, `ParamDialog`, `RunCoordinator` (turns history or quick runs into tasks per system, runs them as background jobs), `Desktop`, `OpenVaultHandler` |
 
 ---
 

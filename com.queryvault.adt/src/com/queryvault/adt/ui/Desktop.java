@@ -26,6 +26,17 @@ final class Desktop {
         Program.launch((f.isFile() ? f.getParentFile() : f).getAbsolutePath());
     }
 
+    /** Text currently on the clipboard, or "" if there is none. */
+    static String clipboardText() {
+        Clipboard cb = new Clipboard(Display.getCurrent());
+        try {
+            Object o = cb.getContents(TextTransfer.getInstance());
+            return o instanceof String ? (String) o : "";
+        } finally {
+            cb.dispose();
+        }
+    }
+
     static void copy(String text) {
         Clipboard cb = new Clipboard(Display.getCurrent());
         try {

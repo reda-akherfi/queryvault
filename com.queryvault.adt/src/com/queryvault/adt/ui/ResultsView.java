@@ -127,6 +127,11 @@ public class ResultsView extends ViewPart {
     }
 
     void endRun(long id, List<QueryResult> ordered, File bundleFile, String error) {
+        endRun(id, ordered, bundleFile, error, false);
+    }
+
+    /** {@code copyPath}: quick runs put the results file path on the clipboard, ready to paste into an upload box. */
+    void endRun(long id, List<QueryResult> ordered, File bundleFile, String error, boolean copyPath) {
         if (id != runId || status.isDisposed()) return;
         results = ordered;
         bundle = bundleFile;
@@ -135,8 +140,13 @@ public class ResultsView extends ViewPart {
             status.setText("Done, but saving failed: " + error);
             return;
         }
-        status.setText("Done: " + ordered.size() + " result(s)" + (failed > 0 ? ", " + failed + " failed" : "")
-                + ".  Saved to " + bundle.getParentFile().getName() + "\\" + bundle.getName());
+        String done = "Done: " + ordered.size() + " result(s)" + (failed > 0 ? ", " + failed + " failed" : "")
+                + ".  Saved to " + bundle.getParentFile().getName() + "\\" + bundle.getName();
+        if (copyPath) {
+            Desktop.copy(bundle.getAbsolutePath());
+            done += "  ✓ path copied: paste it into the upload box";
+        }
+        status.setText(done);
         status.getParent().layout();
         setFileButtons(true);
     }

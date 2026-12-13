@@ -21,6 +21,8 @@ public class QueryResult {
     public String totalRows = "";
     public long durationMs;
     public String error;
+    /** Position in the run (system x query order), used to sort the saved bundle. */
+    public int order;
 
     public boolean ok() { return error == null; }
 

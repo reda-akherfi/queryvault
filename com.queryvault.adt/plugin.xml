@@ -15,6 +15,9 @@
    <!-- Commands appear under the "Query Vault" category in Window > Preferences > General > Keys, where keys can be changed. -->
    <extension point="org.eclipse.ui.commands">
       <category id="com.queryvault.adt.commands" name="Query Vault"/>
+      <command id="com.queryvault.adt.quickRun" categoryId="com.queryvault.adt.commands"
+               name="Query Vault Quick Run (from Clipboard)" description="Run the query batch on the clipboard, on the systems it names"
+               defaultHandler="com.queryvault.adt.ui.VaultCommands"/>
       <command id="com.queryvault.adt.open" categoryId="com.queryvault.adt.commands"
                name="Open Query Vault" description="Show the vault with the cursor in the search box"
                defaultHandler="com.queryvault.adt.ui.VaultCommands"/>
@@ -40,6 +43,10 @@
    <!-- Default keys: press Ctrl+Alt+Q, release, then a letter (Eclipse shows the list after Ctrl+Alt+Q).
         The second variant also accepts the letter while Ctrl+Alt are still held down. -->
    <extension point="org.eclipse.ui.bindings">
+      <key commandId="com.queryvault.adt.quickRun" sequence="M1+M3+Q V"
+           schemeId="org.eclipse.ui.defaultAcceleratorConfiguration"/>
+      <key commandId="com.queryvault.adt.quickRun" sequence="M1+M3+Q M1+M3+V"
+           schemeId="org.eclipse.ui.defaultAcceleratorConfiguration"/>
       <key commandId="com.queryvault.adt.open" sequence="M1+M3+Q Q"
            schemeId="org.eclipse.ui.defaultAcceleratorConfiguration"/>
       <key commandId="com.queryvault.adt.open" sequence="M1+M3+Q M1+M3+Q"

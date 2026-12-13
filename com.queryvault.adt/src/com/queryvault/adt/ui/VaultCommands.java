@@ -3,6 +3,9 @@ package com.queryvault.adt.ui;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
 
 import org.eclipse.core.commands.AbstractHandler;
 import org.eclipse.core.commands.ExecutionEvent;
@@ -17,6 +20,9 @@ import org.eclipse.ui.IWorkbenchPart;
 import org.eclipse.ui.IWorkbenchWindow;
 import org.eclipse.ui.handlers.HandlerUtil;
 
+import com.queryvault.adt.adt.AdtBridge;
+import com.queryvault.adt.adt.AdtSystem;
+import com.queryvault.adt.model.StateStore;
 import com.queryvault.adt.model.VaultFiles;
 import com.queryvault.adt.result.ResultWriter;
 
@@ -37,6 +43,22 @@ public class VaultCommands extends AbstractHandler {
                 case "open": {
                     IViewPart v = page.showView(QueryVaultView.ID);
                     if (v instanceof QueryVaultView) ((QueryVaultView) v).focusSearch();
+                    break;
+                }
+                case "quickRun": {
+                    QueryVaultView v = (QueryVaultView) page.findView(QueryVaultView.ID);
+                    if (v != null) {
+                        v.quickRunFromClipboard();
+                        break;
+                    }
+                    // vault view not open: use every open system, and the ticked ones remembered from last time
+                    List<AdtSystem> available = AdtBridge.discoverSystems();
+                    Set<String> remembered = StateStore.selectedSystems();
+                    List<AdtSystem> ticked = new ArrayList<>();
+                    for (AdtSystem s : available) {
+                        if (remembered.contains(s.projectName)) ticked.add(s);
+                    }
+                    RunCoordinator.runQuick(shell, page, Desktop.clipboardText(), available, ticked);
                     break;
                 }
                 case "showResults":

@@ -43,11 +43,37 @@ public final class ResultWriter {
     }
 
     public static File newRunFolder(File root) {
+        return newRunFolder(root, null);
+    }
+
+    /** results\yyyyMMdd_HHmmss[ - title]: the title makes old runs easy to find in Explorer. */
+    public static File newRunFolder(File root, String title) {
         String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss").format(new Date());
+        if (title != null && !title.isBlank()) {
+            String t = safeFile(title);
+            stamp += " - " + (t.length() > 60 ? t.substring(0, 60).trim() : t);
+        }
         File dir = new File(root, stamp);
         for (int i = 2; dir.exists(); i++) dir = new File(root, stamp + "_" + i);
         dir.mkdirs();
         return dir;
+    }
+
+    public static final String BATCH_NAME = "batch.qv.txt";
+
+    /** Writes all files (and, for quick runs, the pasted batch) and returns the bundle file. */
+    public static File write(File dir, List<QueryResult> results, String title, String script) throws Exception {
+        if (script != null && !script.isBlank()) {
+            java.nio.file.Files.write(new File(dir, BATCH_NAME).toPath(),
+                    script.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+        File bundle = write(dir, results);
+        if (title != null && !title.isBlank()) {
+            Document doc = bundle(results);
+            doc.getDocumentElement().setAttribute("title", title);
+            transform(doc, new StreamResult(bundle));
+        }
+        return bundle;
     }
 
     /** Writes all files and returns the bundle file. */

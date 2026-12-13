@@ -19,7 +19,50 @@ Nothing is installed or configured in SAP. The plug-in reuses each ADT project's
 
 ---
 
-## 2. Daily use
+## 2. Two modes: Quick and History
+
+- **Quick**: run a batch someone gives you (typically Claude), once, exactly as written. The batch says which systems each query runs on.
+- **History**: your saved, searchable, reusable queries with parameters (sections 3 and 4).
+
+### Quick mode in practice
+1. Copy the code block from the chat.
+2. In Eclipse, press **Ctrl+Alt+Q, V** (or click **⚡ Quick run** in the vault).
+3. Every query runs on its systems in parallel, and the results open in tabs. When the run finishes, **the path of `ALL_RESULTS.xml` is already on your clipboard**.
+4. In the chat, click the upload button and paste (Ctrl+V) into the *File name* box, then press Enter.
+
+There are no dialogs in between, unless a system needs a logon or the batch contains `{{placeholders}}`.
+
+### The quick format
+
+```
+#qv batch Investigate DEVK901548  systems=DEV/100,DEV/110
+#qv query Transport header and tasks
+SELECT trkorr, strkorr, as4user, trstatus FROM e070
+ WHERE trkorr = 'DEVK901548' OR strkorr = 'DEVK901548'
+
+#qv query Objects in QUAL  systems=QUA/100  rows=2000
+SELECT trkorr, object, obj_name FROM e071 WHERE trkorr = 'DEVK901548'
+```
+
+| Line | Meaning |
+|---|---|
+| `#qv batch <title> systems=… rows=…` | Optional. The title names the run folder; `systems=` and `rows=` are defaults for every query |
+| `#qv query <name> systems=… rows=…` | Starts a query. Everything up to the next `#qv` line is its SQL |
+| `systems=` | `DEV/100` (also `DEV-100`, `DEV_100`), `DEV` (every client of DEV), the ABAP project name, or `*` (all open systems). Several names are separated by commas |
+| No `systems=` anywhere | The query runs on the systems ticked under *Run on* |
+| `rows=` | The row limit; the default is 500 |
+
+- Markdown fences (```) are ignored, so copying the code block with them is fine.
+- A plain `SELECT` with no `#qv` lines also works; it runs on the ticked systems.
+- If the clipboard holds something that isn't a batch, nothing runs.
+- If a named system isn't open in your workspace, its tab says so and lists the open ones.
+- Every quick run is kept under `results\<date> - <title>\`, together with `batch.qv.txt` (the exact batch you ran). **Ctrl+Alt+Q, L** runs it again.
+
+To have Claude always answer in this format, add the instruction in [CLAUDE_INSTRUCTIONS.md](CLAUDE_INSTRUCTIONS.md) to your Claude settings.
+
+---
+
+## 3. Daily use
 
 | You want to… | Do this |
 |---|---|
@@ -53,9 +96,10 @@ Every shortcut is **Ctrl+Alt+Q, then a letter**. Press Ctrl+Alt+Q, let go, and p
 
 | Keys | Does |
 |---|---|
+| Ctrl+Alt+Q, **V** | **Quick run** the batch on the clipboard (V as in paste) |
 | Ctrl+Alt+Q, **Q** | Open the vault with the cursor in the search box |
 | Ctrl+Alt+Q, **R** | Show the **R**esults view |
-| Ctrl+Alt+Q, **L** | Run the **L**ast run again: same queries, systems and parameter values, without asking |
+| Ctrl+Alt+Q, **L** | Run the **L**ast run again (history or quick): same queries, systems and values, without asking |
 | Ctrl+Alt+Q, **N** | **N**ew query |
 | Ctrl+Alt+Q, **C** | **C**opy the path of the last run's `ALL_RESULTS.xml`, to paste into an upload dialog |
 | Ctrl+Alt+Q, **T** | Copy the last run's results as **T**ext |
@@ -68,7 +112,7 @@ Inside the vault list: **Enter** runs, **F2** edits, **Del** deletes, **Ctrl+N**
 
 ---
 
-## 3. Writing parameterized queries
+## 4. Writing parameterized queries
 
 Use the same ABAP SQL as in the ADT SQL console, with placeholders:
 
@@ -94,7 +138,7 @@ The last value used for each parameter name is pre-filled the next time.
 
 ---
 
-## 4. Files and sharing
+## 5. Files and sharing
 
 - `%USERPROFILE%\QueryVault\queries.xml` is your library, in plain XML. You can back it up, put it in git, or share it with colleagues. Edits made outside Eclipse are picked up automatically.
 - `state.properties` holds remembered parameter values and ticked systems.
@@ -103,7 +147,7 @@ The last value used for each parameter name is pre-filled the next time.
 
 ---
 
-## 5. If something doesn't work
+## 6. If something doesn't work
 
 Everything that talks to ADT is in one class: `com.queryvault.adt/src/com/queryvault/adt/adt/AdtBridge.java`. It calls ADT's API by name at runtime, so the build doesn't need SAP's jars.
 

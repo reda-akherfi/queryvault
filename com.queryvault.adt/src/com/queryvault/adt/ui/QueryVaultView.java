@@ -110,6 +110,7 @@ public class QueryVaultView extends ViewPart {
         RowLayout bl = new RowLayout(SWT.HORIZONTAL);
         bl.marginLeft = 0;
         buttons.setLayout(bl);
+        button(buttons, "⚡ Quick run (from clipboard)", this::quickRunFromClipboard);
         button(buttons, "Run selected", this::runSelected);
         button(buttons, "New…", this::newQuery);
         button(buttons, "Edit…", this::editSelected);
@@ -121,8 +122,8 @@ public class QueryVaultView extends ViewPart {
         Label keys = new Label(parent, SWT.NONE);
         keys.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
         keys.setForeground(parent.getDisplay().getSystemColor(SWT.COLOR_DARK_GRAY));
-        keys.setText("Ctrl+Alt+Q, then:  Q vault · R results · L run last again · N new query · "
-                + "C copy results path · T copy as text · F results folder");
+        keys.setText("Ctrl+Alt+Q, then:  V quick run from clipboard · Q vault · R results · L run last again · "
+                + "N new query · C copy results path · T copy as text · F results folder");
 
         reload();
         refreshSystems(true);
@@ -254,6 +255,13 @@ public class QueryVaultView extends ViewPart {
             preview.setText(sel.size() + " queries selected. They run together; shared parameter names are asked once:\n\n"
                     + sel.stream().map(q -> "  • " + q.name).collect(Collectors.joining("\n")));
         }
+    }
+
+    /** Quick mode: run the batch on the clipboard (as copied from a chat). */
+    void quickRunFromClipboard() {
+        refreshSystems(false);
+        RunCoordinator.runQuick(getSite().getShell(), getSite().getPage(), Desktop.clipboardText(),
+                new ArrayList<>(systems), selectedSystems());
     }
 
     void runSelected() {
