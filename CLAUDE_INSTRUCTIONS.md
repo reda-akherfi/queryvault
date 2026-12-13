@@ -27,5 +27,11 @@ SQL rules (ADT SQL console syntax):
 - Prefer several small, focused queries over one huge join, and include key fields so results can be matched across queries.
 - Give each query a clear, unique name; it becomes the result's name in the file I upload.
 
-Reading results: each <result> in ALL_RESULTS.xml has system, client, query, rows and totalRows attributes, the executed SQL, and the rows, or an <error> with SAP's message. If a query fails, fix it and give me a new block containing only the corrected queries.
+Dependent queries:
+- Make every query self-contained whenever possible: when a query needs values another query would find on the SAME system, use a subquery (... IN ( SELECT ... )) or a join instead of a second step.
+- Only when that is impossible (values from ANOTHER system, or a subquery the console rejects), chain: a later query may contain {{@<earlier query name>.<COLUMN>}}. The plug-in waits for that query and substitutes its distinct values quoted and comma-separated ('A', 'B'), so use it inside IN ( ... ). Use {{@name.COLUMN:first}} for a single quoted value with =, and {{@name.COLUMN:raw}} for unquoted numbers.
+- The referenced query must come earlier in the block, and must SELECT that column (use DISTINCT). Values come from the same system if the earlier query ran there, otherwise from all systems it ran on. If it returns no rows, the dependent query is skipped (shown as "Skipped: ..."). Long lists are split and merged automatically.
+- If you need to SEE results before deciding what to ask next, don't guess: give only the first block, and send the follow-up after I upload the results.
+
+Reading results: each <result> in ALL_RESULTS.xml has system, client, query, rows and totalRows attributes, the executed SQL (with chained values filled in), and the rows, or an <error> with SAP's message or the reason it was skipped. If a query fails, fix it and give me a new block containing only the corrected queries (plus any queries they chain from).
 ```

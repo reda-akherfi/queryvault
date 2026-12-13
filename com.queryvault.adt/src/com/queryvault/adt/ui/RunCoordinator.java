@@ -208,6 +208,7 @@ final class RunCoordinator {
         Display display = shell.getDisplay();
         List<QueryResult> all = new ArrayList<>();
         AtomicInteger remaining = new AtomicInteger(bySystem.size() + 1);
+        Map<SavedQuery, QState> states = states(plan.tasks, missing, bySystem);
 
         String available = AdtBridge.discoverSystems().stream().map(AdtSystem::label).collect(Collectors.joining(", "));
         for (Task t : missing) {
@@ -219,6 +220,7 @@ final class RunCoordinator {
             synchronized (all) {
                 all.add(r);
             }
+            states.get(t.query).done(r);
             view.addResult(runId, r);
         }
         if (remaining.decrementAndGet() == 0) finish(display, view, runId, all, plan);
@@ -234,10 +236,13 @@ final class RunCoordinator {
                         QueryResult r = base(t, s, plan.values);
                         long t0 = System.nanoTime();
                         try {
-                            byte[] xml = AdtBridge.runSql(s, r.sql, t.query.maxRows, sub.split(1));
-                            ResultParser.parseInto(xml, r);
+                            if (monitor.isCanceled()) throw new OperationCanceledException();
+                            List<String> statements = chained(r.sql, t, s, states, monitor);
+                            runStatements(s, r, statements, t.query.maxRows, sub.split(1));
                         } catch (OperationCanceledException ex) {
                             r.error = "Cancelled";
+                        } catch (SkipException ex) {
+                            r.error = ex.getMessage();
                         } catch (Throwable ex) {
                             r.error = AdtBridge.describe(ex);
                         }
@@ -245,8 +250,8 @@ final class RunCoordinator {
                         synchronized (all) {
                             all.add(r);
                         }
+                        states.get(t.query).done(r); // always, so queries waiting on this one never hang
                         display.asyncExec(() -> view.addResult(runId, r));
-                        if (monitor.isCanceled()) break;
                     }
                     if (remaining.decrementAndGet() == 0) finish(display, view, runId, all, plan);
                     return Status.OK_STATUS;
@@ -254,6 +259,135 @@ final class RunCoordinator {
             };
             job.schedule();
         }
+    }
+
+    // ------------------------------------------------------------------ chaining
+
+    /** A query failed or had nothing to work with; shown as the result's message, not as a crash. */
+    static final class SkipException extends Exception {
+        private static final long serialVersionUID = 1L;
+
+        SkipException(String msg) { super(msg); }
+    }
+
+    /** Results of one query across all its systems; queries that reference it wait on {@link #latch}. */
+    static final class QState {
+        final int index;
+        final java.util.concurrent.CountDownLatch latch;
+        final List<QueryResult> results = new ArrayList<>();
+
+        QState(int index, int tasks) {
+            this.index = index;
+            this.latch = new java.util.concurrent.CountDownLatch(tasks);
+        }
+
+        void done(QueryResult r) {
+            synchronized (results) {
+                results.add(r);
+            }
+            latch.countDown();
+        }
+    }
+
+    private static Map<SavedQuery, QState> states(List<Task> tasks, List<Task> missing, Map<AdtSystem, List<Task>> bySystem) {
+        Map<SavedQuery, Integer> counts = new LinkedHashMap<>();
+        for (Task t : missing) counts.merge(t.query, 1, Integer::sum);
+        for (List<Task> l : bySystem.values()) {
+            for (Task t : l) counts.merge(t.query, 1, Integer::sum);
+        }
+        Map<SavedQuery, QState> out = new java.util.IdentityHashMap<>();
+        int index = 0;
+        for (Task t : tasks) {
+            if (!out.containsKey(t.query)) out.put(t.query, new QState(index++, counts.getOrDefault(t.query, 0)));
+        }
+        return out;
+    }
+
+    /**
+     * Waits for the queries this one references, then fills in their values.
+     * Values come from the referenced query on the same system if it ran there, else from all its systems.
+     */
+    private static List<String> chained(String sql, Task t, AdtSystem s, Map<SavedQuery, QState> states,
+            IProgressMonitor monitor) throws SkipException, InterruptedException {
+        List<com.queryvault.adt.model.Chain.Ref> refs = com.queryvault.adt.model.Chain.refs(sql);
+        if (refs.isEmpty()) return java.util.Collections.singletonList(sql);
+        QState mine = states.get(t.query);
+        Map<String, List<String>> values = new LinkedHashMap<>();
+        for (com.queryvault.adt.model.Chain.Ref ref : refs) {
+            QState src = null;
+            String srcName = null;
+            for (Map.Entry<SavedQuery, QState> e : states.entrySet()) {
+                if (com.queryvault.adt.model.Chain.norm(e.getKey().name).equals(com.queryvault.adt.model.Chain.norm(ref.query))) {
+                    src = e.getValue();
+                    srcName = e.getKey().name;
+                }
+            }
+            if (src == null) {
+                throw new SkipException("Skipped: refers to a query named \"" + ref.query + "\", which is not in this run.");
+            }
+            if (src.index >= mine.index) {
+                throw new SkipException("Skipped: \"" + srcName + "\" must come before this query in the batch.");
+            }
+            while (!src.latch.await(300, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                if (monitor.isCanceled()) throw new OperationCanceledException();
+            }
+            List<QueryResult> pool = new ArrayList<>();
+            synchronized (src.results) {
+                for (QueryResult r : src.results) {
+                    if (r.ok() && r.projectName.equals(s.projectName)) pool.add(r);
+                }
+                if (pool.isEmpty()) {
+                    for (QueryResult r : src.results) {
+                        if (r.ok()) pool.add(r);
+                    }
+                }
+            }
+            if (pool.isEmpty()) throw new SkipException("Skipped: \"" + srcName + "\" failed, so there are no values to use.");
+            java.util.LinkedHashSet<String> merged = new java.util.LinkedHashSet<>();
+            boolean columnFound = false;
+            for (QueryResult r : pool) {
+                List<String> v = com.queryvault.adt.model.Chain.distinct(r.columns, r.rows, ref.column);
+                if (v != null) {
+                    columnFound = true;
+                    merged.addAll(v);
+                }
+            }
+            if (!columnFound) {
+                throw new SkipException("Skipped: \"" + srcName + "\" has no column " + ref.column + ". Its columns: "
+                        + String.join(", ", pool.get(0).columns));
+            }
+            values.put(ref.key(), new ArrayList<>(merged));
+        }
+        try {
+            return com.queryvault.adt.model.Chain.expand(sql, values);
+        } catch (IllegalStateException e) {
+            throw new SkipException(e.getMessage());
+        }
+    }
+
+    /** Runs one statement, or several chunks of a long value list, merging their rows into one result. */
+    private static void runStatements(AdtSystem s, QueryResult r, List<String> statements, int maxRows,
+            IProgressMonitor monitor) throws Exception {
+        SubMonitor sub = SubMonitor.convert(monitor, statements.size());
+        long total = 0;
+        boolean totals = true;
+        for (String sql : statements) {
+            QueryResult part = new QueryResult();
+            ResultParser.parseInto(AdtBridge.runSql(s, sql, maxRows, sub.split(1)), part);
+            if (r.columns.isEmpty()) {
+                r.columns.addAll(part.columns);
+                r.columnTexts.addAll(part.columnTexts);
+            }
+            r.rows.addAll(part.rows);
+            try {
+                total += Long.parseLong(part.totalRows.trim());
+            } catch (NumberFormatException e) {
+                totals = false;
+            }
+        }
+        r.totalRows = totals ? Long.toString(total) : "";
+        r.sql = statements.size() == 1 ? statements.get(0)
+                : String.join("\n\n\" --- next chunk ---\n", statements);
     }
 
     private static QueryResult base(Task t, AdtSystem s, Map<String, String> values) {

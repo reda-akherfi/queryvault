@@ -58,6 +58,35 @@ SELECT trkorr, object, obj_name FROM e071 WHERE trkorr = 'DEVK901548'
 - If a named system isn't open in your workspace, its tab says so and lists the open ones.
 - Every quick run is kept under `results\<date> - <title>\`, together with `batch.qv.txt` (the exact batch you ran). **Ctrl+Alt+Q, L** runs it again.
 
+### Chained queries: using an earlier query's results
+
+A query can use the values of a column returned by an **earlier** query in the same batch:
+
+```
+#qv batch Check task classes in QUA  systems=DEV/100
+#qv query Task classes
+SELECT DISTINCT obj_name FROM e071 WHERE trkorr = 'DEVK901548' AND object = 'CLAS'
+
+#qv query Same classes in QUA  systems=QUA/100
+SELECT obj_name, devclass, author FROM tadir
+ WHERE pgmid = 'R3TR' AND object = 'CLAS' AND obj_name IN ( {{@Task classes.OBJ_NAME}} )
+```
+
+| Reference | Becomes |
+|---|---|
+| `{{@Query name.COLUMN}}` | The column's distinct values, quoted: `'A', 'B', 'C'` (use inside `IN ( … )`) |
+| `{{@Query name.COLUMN:first}}` | Only the first value, quoted: `'A'` (use with `=`) |
+| `{{@Query name.COLUMN:raw}}` | Values without quotes: `1, 2, 3` (numbers) |
+
+- A dependent query waits until the query it refers to has finished. Everything else still runs in parallel.
+- Values come from the referenced query's result **on the same system** if it ran there; otherwise from every system it ran on. That's how DEV results can feed a QUA query.
+- If the referenced query failed or returned no rows, the dependent query is **skipped**, with a message saying why. No broken SQL is sent.
+- More than 200 values are split into several statements automatically, and the rows are merged into one result.
+- The saved result shows the SQL that was actually sent, with the values filled in.
+- Query names match regardless of upper/lower case. The referenced query must come earlier in the batch.
+
+Use chaining only when a subquery can't do the job: values from another system, or a subquery the console rejects. Within one system, `IN ( SELECT … )` is simpler.
+
 To have Claude always answer in this format, add the instruction in [CLAUDE_INSTRUCTIONS.md](CLAUDE_INSTRUCTIONS.md) to your Claude settings.
 
 ---
