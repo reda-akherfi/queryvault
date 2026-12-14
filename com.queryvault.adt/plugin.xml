@@ -6,11 +6,13 @@
       <view id="com.queryvault.adt.views.library"
             name="Query Vault"
             category="com.queryvault.adt.category"
-            class="com.queryvault.adt.ui.QueryVaultView"/>
+            class="com.queryvault.adt.ui.QueryVaultView"
+            icon="icons/vault.png"/>
       <view id="com.queryvault.adt.views.results"
             name="Query Vault Results"
             category="com.queryvault.adt.category"
-            class="com.queryvault.adt.ui.ResultsView"/>
+            class="com.queryvault.adt.ui.ResultsView"
+            icon="icons/results.png"/>
    </extension>
    <!-- Commands appear under the "Query Vault" category in Window > Preferences > General > Keys, where keys can be changed. -->
    <extension point="org.eclipse.ui.commands">

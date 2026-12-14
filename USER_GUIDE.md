@@ -119,6 +119,17 @@ Each run produces one tab per *system × query*. Ctrl+C on selected rows copies 
 
 ---
 
+### Reading the result tabs
+
+| Tab | Meaning |
+|---|---|
+| ✅ green check, normal text, `(12)` | Ran fine; 12 rows |
+| 🔵 blue dots, **blue** text, `(500+)` | **Row limit reached**: the query returned exactly its limit, so there may be more rows. Raise `rows=` (quick mode) or *Max rows* (saved query) and run again. The tab also shows a ⚠ line |
+| ❌ red cross, **red** text, `(error)` | SAP rejected the query, or the system isn't open. The tab shows the message and the SQL that was sent |
+| ⏭ grey skip, grey text, `(skipped)` | Not sent, because the query it chains from failed or returned nothing. The tab says why |
+
+The status line sums it up, e.g. *Done: 8 result(s), 1 failed, 1 hit the row limit*. In `ALL_RESULTS.xml` every `<result>` has `status="ok|truncated|error|skipped"` and `maxRows`, plus `truncated="true"` when the limit was reached.
+
 ### Keyboard shortcuts
 
 Every shortcut is **Ctrl+Alt+Q, then a letter**. Press Ctrl+Alt+Q, let go, and press the letter. You can also keep Ctrl+Alt held while pressing the letter. After Ctrl+Alt+Q, Eclipse shows a small popup listing the letters.

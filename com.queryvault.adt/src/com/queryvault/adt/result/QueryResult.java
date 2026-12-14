@@ -23,10 +23,32 @@ public class QueryResult {
     public String error;
     /** Position in the run (system x query order), used to sort the saved bundle. */
     public int order;
+    /** The row limit the query ran with. */
+    public int maxRows;
+    /** True if a statement returned as many rows as the limit: more rows may exist. */
+    public boolean truncated;
+
+    public boolean skipped() { return error != null && error.startsWith("Skipped:"); }
+
+    /** ok, truncated, error or skipped: also written to the XML. */
+    public String status() {
+        if (skipped()) return "skipped";
+        if (!ok()) return "error";
+        return truncated ? "truncated" : "ok";
+    }
 
     public boolean ok() { return error == null; }
 
     public String title() {
-        return systemLabel + " · " + queryName + (ok() ? "  (" + rows.size() + ")" : "  (error)");
+        switch (status()) {
+            case "skipped":
+                return systemLabel + " · " + queryName + "  (skipped)";
+            case "error":
+                return systemLabel + " · " + queryName + "  (error)";
+            case "truncated":
+                return systemLabel + " · " + queryName + "  (" + rows.size() + "+)";
+            default:
+                return systemLabel + " · " + queryName + "  (" + rows.size() + ")";
+        }
     }
 }

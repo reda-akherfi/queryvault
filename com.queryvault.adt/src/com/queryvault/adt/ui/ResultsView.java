@@ -37,9 +37,11 @@ public class ResultsView extends ViewPart {
     private File bundle;
     private long runId;
     private int expected;
+    private Look look;
 
     @Override
     public void createPartControl(Composite parent) {
+        look = new Look(parent);
         parent.setLayout(new GridLayout(1, false));
         Composite top = new Composite(parent, SWT.NONE);
         top.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
@@ -120,7 +122,10 @@ public class ResultsView extends ViewPart {
         results.add(r);
         CTabItem item = new CTabItem(tabs, SWT.NONE);
         item.setText(r.title());
-        item.setToolTipText(r.projectName + "\n" + r.params);
+        item.setImage(look.icon(r.status()));
+        item.setForeground(look.color(r.status())); // blue = row limit reached, red = error, grey = skipped
+        item.setToolTipText(look.tooltip(r) + (r.projectName.isEmpty() ? "" : "\n" + r.projectName)
+                + (r.params.isEmpty() ? "" : "\n" + r.params));
         item.setControl(r.ok() ? table(r) : errorText(r));
         if (tabs.getSelection() == null || !r.ok() && results.size() == 1) tabs.setSelection(item);
         status.setText("Running " + results.size() + " / " + expected + " …");
@@ -135,12 +140,16 @@ public class ResultsView extends ViewPart {
         if (id != runId || status.isDisposed()) return;
         results = ordered;
         bundle = bundleFile;
-        long failed = ordered.stream().filter(r -> !r.ok()).count();
+        long failed = ordered.stream().filter(r -> "error".equals(r.status())).count();
+        long skipped = ordered.stream().filter(QueryResult::skipped).count();
+        long truncated = ordered.stream().filter(r -> r.truncated).count();
         if (error != null) {
             status.setText("Done, but saving failed: " + error);
             return;
         }
         String done = "Done: " + ordered.size() + " result(s)" + (failed > 0 ? ", " + failed + " failed" : "")
+                + (skipped > 0 ? ", " + skipped + " skipped" : "")
+                + (truncated > 0 ? ", " + truncated + " hit the row limit" : "")
                 + ".  Saved to " + bundle.getParentFile().getName() + "\\" + bundle.getName();
         if (copyPath) {
             Desktop.copy(Desktop.folderPath(bundle));
@@ -159,6 +168,12 @@ public class ResultsView extends ViewPart {
         gl.marginWidth = 0;
         gl.marginHeight = 0;
         c.setLayout(gl);
+        if (r.truncated) {
+            Label warn = new Label(c, SWT.WRAP);
+            warn.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+            warn.setForeground(look.color("truncated"));
+            warn.setText("⚠ Row limit reached (" + r.maxRows + " rows): there may be more. Raise rows= (or Max rows) and run again.");
+        }
         Label info = new Label(c, SWT.NONE);
         info.setText(r.rows.size() + " rows" + (r.totalRows.isEmpty() ? "" : " of " + r.totalRows) + "  ·  "
                 + r.durationMs + " ms" + (r.params.isEmpty() ? "" : "  ·  " + r.params) + "  ·  Ctrl+C copies selected rows");

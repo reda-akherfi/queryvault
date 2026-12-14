@@ -371,12 +371,14 @@ final class RunCoordinator {
         // record what is actually sent before sending, so a failure still shows the expanded SQL
         r.sql = statements.size() == 1 ? statements.get(0)
                 : String.join("\n\n\" --- next chunk ---\n", statements);
+        r.maxRows = maxRows;
         SubMonitor sub = SubMonitor.convert(monitor, statements.size());
         long total = 0;
         boolean totals = true;
         for (String sql : statements) {
             QueryResult part = new QueryResult();
             ResultParser.parseInto(AdtBridge.runSql(s, sql, maxRows, sub.split(1)), part);
+            if (part.rows.size() >= maxRows) r.truncated = true; // hit the limit: there may be more
             if (r.columns.isEmpty()) {
                 r.columns.addAll(part.columns);
                 r.columnTexts.addAll(part.columnTexts);
