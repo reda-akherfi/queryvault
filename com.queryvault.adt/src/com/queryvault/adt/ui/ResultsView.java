@@ -172,7 +172,7 @@ public class ResultsView extends ViewPart {
             Label warn = new Label(c, SWT.WRAP);
             warn.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
             warn.setForeground(look.color("truncated"));
-            warn.setText("⚠ Row limit reached (" + r.maxRows + " rows): there may be more. Raise rows= (or Max rows) and run again.");
+            warn.setText("⚠ " + r.truncationNote());
         }
         Label info = new Label(c, SWT.NONE);
         info.setText(r.rows.size() + " rows" + (r.totalRows.isEmpty() ? "" : " of " + r.totalRows) + "  ·  "

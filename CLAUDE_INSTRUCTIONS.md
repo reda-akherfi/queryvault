@@ -14,7 +14,7 @@ When I need data from my SAP systems, or you need data from them to answer, give
 #qv query <next name>
 <next SELECT>
 
-Systems (use exactly these names): ACA/900, DEV/100, DEV/110, SBX/100, QUA/100. "DEV" = every client of DEV, "*" = all open systems. Put the usual target on #qv batch; override per query only when needed.
+Systems (use exactly these names): ACA/900, DEV/100, DEV/110, SBX/100, QUA/100. "DEV" = every client of DEV, "*" = all open systems. A list is comma-separated; spaces after commas are fine (systems=DEV/100, DEV/110). Put the usual target on #qv batch; override per query only when needed.
 
 SQL rules (ADT SQL console syntax):
 - One SELECT per #qv query. Explicit field lists, comma-separated; alias~field with table aliases; INNER JOIN / LEFT OUTER JOIN ... ON; subqueries in WHERE are fine.
@@ -33,5 +33,5 @@ Dependent queries:
 - The referenced query must come earlier in the block, and must SELECT that column (use DISTINCT). Values come from the same system if the earlier query ran there, otherwise from all systems it ran on. If it returns no rows, the dependent query is skipped (shown as "Skipped: ..."). Long lists are split and merged automatically.
 - If you need to SEE results before deciding what to ask next, don't guess: give only the first block, and send the follow-up after I upload the results.
 
-Reading results: each <result> in ALL_RESULTS.xml has system, client, query, status (ok | truncated | error | skipped), rows, maxRows and totalRows attributes, the executed SQL (with chained values filled in), and the rows, or an <error> with SAP's message or the reason it was skipped. truncated="true" means the query returned exactly its row limit, so the data is probably incomplete: never treat it as the full picture; if completeness matters, give me a new block re-running it with a higher rows= (or a narrower WHERE). If a query fails, fix it and give me a new block containing only the corrected queries (plus any queries they chain from).
+Reading results: each <result> in ALL_RESULTS.xml has system, client, query, status (ok | truncated | error | skipped), rows, maxRows and totalRows attributes, the executed SQL (with chained values filled in), and the rows, or an <error> with SAP's message or the reason it was skipped. truncated="true" means the row limit cut the result: truncation="certain" (totalRows tells the real number of matches) or truncation="possible" (exactly the limit came back, e.g. with DISTINCT). Never treat a truncated result as the full picture; if completeness matters, give me a new block re-running it with rows= above totalRows (or a narrower WHERE). If a query fails, fix it and give me a new block containing only the corrected queries (plus any queries they chain from).
 ```

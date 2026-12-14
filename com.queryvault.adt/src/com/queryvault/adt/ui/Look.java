@@ -50,7 +50,7 @@ final class Look {
     String tooltip(QueryResult r) {
         switch (r.status()) {
             case "truncated":
-                return "Row limit reached (" + r.maxRows + "): there may be more rows";
+                return r.truncationNote();
             case "error":
                 return "Error: " + firstLine(r.error);
             case "skipped":

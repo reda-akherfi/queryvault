@@ -25,8 +25,40 @@ public class QueryResult {
     public int order;
     /** The row limit the query ran with. */
     public int maxRows;
-    /** True if a statement returned as many rows as the limit: more rows may exist. */
+    /** True if the result is (or may be) incomplete because of the row limit. */
     public boolean truncated;
+    /** True if SAP reported more matching rows than were returned (totalRows > rows), so truncation is certain. */
+    public boolean truncationCertain;
+
+    /**
+     * Records one executed statement. SAP's totalRows is the full match count for a plain SELECT,
+     * but only the returned count for some queries (e.g. DISTINCT), so:
+     * total > returned  -> certainly cut off; returned == limit -> possibly cut off; otherwise complete.
+     */
+    public void noteStatement(int returned, String totalText, int limit) {
+        long total = -1;
+        try {
+            total = Long.parseLong(totalText == null ? "" : totalText.trim());
+        } catch (NumberFormatException e) {
+            // unknown total
+        }
+        if (total > returned) {
+            truncated = true;
+            truncationCertain = true;
+        } else if (limit > 0 && returned >= limit) {
+            truncated = true;
+        }
+    }
+
+    /** Human-readable explanation of the truncation, or "" if the result is complete. */
+    public String truncationNote() {
+        if (!truncated) return "";
+        if (truncationCertain && !totalRows.isEmpty()) {
+            return "Only " + rows.size() + " of " + totalRows + " rows returned (row limit " + maxRows
+                    + "). Raise rows= to get them all.";
+        }
+        return "Row limit reached (" + maxRows + " rows): there may be more. Raise rows= and run again.";
+    }
 
     public boolean skipped() { return error != null && error.startsWith("Skipped:"); }
 
@@ -46,7 +78,8 @@ public class QueryResult {
             case "error":
                 return systemLabel + " · " + queryName + "  (error)";
             case "truncated":
-                return systemLabel + " · " + queryName + "  (" + rows.size() + "+)";
+                return systemLabel + " · " + queryName + (truncationCertain && !totalRows.isEmpty()
+                        ? "  (" + rows.size() + " of " + totalRows + ")" : "  (" + rows.size() + "+)");
             default:
                 return systemLabel + " · " + queryName + "  (" + rows.size() + ")";
         }

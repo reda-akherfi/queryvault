@@ -378,7 +378,7 @@ final class RunCoordinator {
         for (String sql : statements) {
             QueryResult part = new QueryResult();
             ResultParser.parseInto(AdtBridge.runSql(s, sql, maxRows, sub.split(1)), part);
-            if (part.rows.size() >= maxRows) r.truncated = true; // hit the limit: there may be more
+            r.noteStatement(part.rows.size(), part.totalRows, maxRows);
             if (r.columns.isEmpty()) {
                 r.columns.addAll(part.columns);
                 r.columnTexts.addAll(part.columnTexts);

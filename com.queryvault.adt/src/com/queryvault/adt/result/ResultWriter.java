@@ -117,7 +117,7 @@ public final class ResultWriter {
             }
             sb.append("(").append(r.rows.size()).append(" rows");
             if (!r.totalRows.isEmpty()) sb.append(", total ").append(r.totalRows);
-            if (r.truncated) sb.append(", ROW LIMIT REACHED (").append(r.maxRows).append("): more rows may exist");
+            if (r.truncated) sb.append(", ROW LIMIT: ").append(r.truncationNote());
             sb.append(")\n\n");
         }
         return sb.toString();
@@ -137,7 +137,10 @@ public final class ResultWriter {
             e.setAttribute("status", r.status());
             e.setAttribute("rows", Integer.toString(r.rows.size()));
             if (r.ok() && r.maxRows > 0) e.setAttribute("maxRows", Integer.toString(r.maxRows));
-            if (r.truncated) e.setAttribute("truncated", "true");
+            if (r.truncated) {
+                e.setAttribute("truncated", "true");
+                e.setAttribute("truncation", r.truncationCertain ? "certain" : "possible");
+            }
             if (!r.totalRows.isEmpty()) e.setAttribute("totalRows", r.totalRows);
             e.setAttribute("durationMs", Long.toString(r.durationMs));
             root.appendChild(e);

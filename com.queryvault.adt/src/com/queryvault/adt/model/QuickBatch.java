@@ -32,7 +32,9 @@ public final class QuickBatch {
 
     public static final int DEFAULT_ROWS = 500;
     private static final Pattern DIRECTIVE = Pattern.compile("^\\s*#\\s*qv\\s+(batch|query)\\b(.*)$", Pattern.CASE_INSENSITIVE);
-    private static final Pattern OPTION = Pattern.compile("\\b(systems|system|sys|rows|maxrows)\\s*=\\s*(\"[^\"]*\"|\\S+)",
+    // value: "quoted", or a comma-separated list that may have spaces after the commas (DEV/100, DEV/110)
+    private static final Pattern OPTION = Pattern.compile(
+            "\\b(systems|system|sys|rows|maxrows)\\s*=\\s*(\"[^\"]*\"|[^\\s,=]+(?:\\s*,\\s*(?![A-Za-z]+\\s*=)[^\\s,=]+)*)",
             Pattern.CASE_INSENSITIVE);
 
     public static final class Item {
@@ -95,7 +97,8 @@ public final class QuickBatch {
                     o.appendReplacement(name, "");
                 }
                 o.appendTail(name);
-                String label = unquote(name.toString().trim().replaceAll("\\s+", " "));
+                String label = unquote(name.toString().trim().replaceAll("\\s+", " ")
+                        .replaceAll("^[\\s,;]+|[\\s,;]+$", ""));
                 if (kind.equals("batch")) {
                     b.title = label;
                     if (systems != null) b.systems = systems;

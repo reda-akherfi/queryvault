@@ -48,7 +48,7 @@ SELECT trkorr, object, obj_name FROM e071 WHERE trkorr = 'DEVK901548'
 |---|---|
 | `#qv batch <title> systems=… rows=…` | Optional. The title names the run folder; `systems=` and `rows=` are defaults for every query |
 | `#qv query <name> systems=… rows=…` | Starts a query. Everything up to the next `#qv` line is its SQL |
-| `systems=` | `DEV/100` (also `DEV-100`, `DEV_100`), `DEV` (every client of DEV), the ABAP project name, or `*` (all open systems). Several names are separated by commas |
+| `systems=` | `DEV/100` (also `DEV-100`, `DEV_100`), `DEV` (every client of DEV), the ABAP project name, or `*` (all open systems). Several names are separated by commas, with or without spaces: `systems=DEV/100, DEV/110` |
 | No `systems=` anywhere | The query runs on the systems ticked under *Run on* |
 | `rows=` | The row limit; the default is 500 |
 
@@ -124,11 +124,12 @@ Each run produces one tab per *system × query*. Ctrl+C on selected rows copies 
 | Tab | Meaning |
 |---|---|
 | ✅ green check, normal text, `(12)` | Ran fine; 12 rows |
-| 🔵 blue dots, **blue** text, `(500+)` | **Row limit reached**: the query returned exactly its limit, so there may be more rows. Raise `rows=` (quick mode) or *Max rows* (saved query) and run again. The tab also shows a ⚠ line |
+| 🔵 blue dots, **blue** text, `(5 of 950)` | **Cut off by the row limit**: SAP reported 950 matching rows but only 5 were returned. Raise `rows=` (quick mode) or *Max rows* (saved query) and run again |
+| 🔵 blue dots, **blue** text, `(300+)` | **Row limit reached**: exactly the limit came back and SAP gave no larger total (typical with `DISTINCT`), so there *may* be more |
 | ❌ red cross, **red** text, `(error)` | SAP rejected the query, or the system isn't open. The tab shows the message and the SQL that was sent |
 | ⏭ grey skip, grey text, `(skipped)` | Not sent, because the query it chains from failed or returned nothing. The tab says why |
 
-The status line sums it up, e.g. *Done: 8 result(s), 1 failed, 1 hit the row limit*. In `ALL_RESULTS.xml` every `<result>` has `status="ok|truncated|error|skipped"` and `maxRows`, plus `truncated="true"` when the limit was reached.
+The status line sums it up, e.g. *Done: 8 result(s), 1 failed, 1 hit the row limit*. In `ALL_RESULTS.xml` every `<result>` has `status="ok|truncated|error|skipped"` and `maxRows`, plus `truncated="true"` and `truncation="certain"` (SAP reported more rows) or `truncation="possible"` (exactly the limit came back) when the limit was reached. Truncated tabs show a ⚠ line saying which.
 
 ### Keyboard shortcuts
 
