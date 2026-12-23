@@ -38,9 +38,9 @@ An Eclipse plug-in for ABAP Development Tools that adds a searchable library of 
 3. Under **Actions** on GitHub, wait for the green check (about 2–3 minutes).
 4. In your ADT Eclipse, go to **Help > Install New Software…**, select the *Query Vault* site, untick *Contact all update sites…*, and install the update. Restart.
 
-You don't need to edit version numbers. Every build is stamped `2.1.0.vYYYYMMDD-HHMM`, which is always newer than the last one.
+You don't need to edit version numbers. Every build is stamped `2.1.1.vYYYYMMDD-HHMM`, which is always newer than the last one.
 
-**To make a release**, change `2.1.0` in `pom.xml` (all four, as `-SNAPSHOT`), `MANIFEST.MF` and `feature.xml` (as `.qualifier`), and add a section to `CHANGELOG.md`. The first build of a new version on `main` creates the GitHub release with those notes and an installable zip.
+**To make a release**, change `2.1.1` in `pom.xml` (all four, as `-SNAPSHOT`), `MANIFEST.MF` and `feature.xml` (as `.qualifier`), and add a section to `CHANGELOG.md`. The first build of a new version on `main` creates the GitHub release with those notes and an installable zip.
 
 **To check a bigger change first**, push it to a branch called `release/…`: GitHub builds it, but the update site stays as it is until you merge into `main`.
 

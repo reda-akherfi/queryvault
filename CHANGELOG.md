@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.1
+
+- Enhancements: the index says which class and method (or program) a source code plug-in enhances, and which class implements a BAdI
+
 ## 2.1.0
 
 - New type `ENHO`: reads the code of enhancement implementations (implicit and explicit source code plug-ins). For a BAdI implementation, the index says that the code is in its implementing class

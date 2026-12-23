@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -179,10 +180,12 @@ public final class CodeFetcher {
             o.notes.add("could not determine the kind of enhancement: " + CodeResolver.message(e));
         }
         if (tool.startsWith("BADI")) {
-            o.notes.add("BAdI implementation: only settings, the code is in its implementing class");
+            badi(o);
             return;
         }
-        if (!tool.isEmpty()) o.notes.add("kind " + tool);
+        String places = tool.equals("HOOK_IMPL") ? places(o.name) : "";
+        if (!places.isEmpty()) o.notes.add("enhances " + places);
+        else if (!tool.isEmpty()) o.notes.add("kind " + tool);
         Exception first;
         try {
             String text = decode(read(o, ADT + "enhancements/enhoxhh/" + enc(o.name)));
@@ -205,6 +208,47 @@ public final class CodeFetcher {
         o.partErrors.clear();
         if (includes.isEmpty()) throw first;
         throw new Exception("SAP has the include " + String.join(", ", includes) + ", but ADT did not return it: " + CodeResolver.message(first));
+    }
+
+    /** Names the BAdI and its implementing classes; without them the general remark stays. */
+    private void badi(CodeObject o) {
+        String of = names("SELECT DISTINCT badi_name FROM badiimpl_enh\n WHERE enhname = " + CodeResolver.lit(o.name));
+        String in = names("SELECT DISTINCT obj_name FROM enhobj\n WHERE enhname = " + CodeResolver.lit(o.name)
+                + " AND version = 'A' AND obj_type = 'CLAS' AND elemusage = 'USEO'");
+        o.notes.add("BAdI implementation" + (of.isEmpty() ? "" : " of " + of) + ": only settings, the code is in "
+                + (in.isEmpty() ? "its implementing class" : "CLAS " + in));
+    }
+
+    private String names(String select) {
+        Set<String> out = new TreeSet<>();
+        try {
+            for (String[] r : sql.run(select, 100).rows) if (!r[0].isBlank()) out.add(r[0].trim());
+        } catch (Exception e) {
+            // only informative
+        }
+        return String.join(", ", out);
+    }
+
+    /** Where the source code plug-ins of an enhancement are attached. */
+    private String places(String name) {
+        Set<String> out = new LinkedHashSet<>();
+        try {
+            for (String[] r : sql.run("SELECT id, programname, full_name FROM enhincinx\n WHERE enhname = " + CodeResolver.lit(name)
+                    + " AND version = 'A'\n ORDER BY id", 200).rows) {
+                out.add(place(r[1] == null ? "" : r[1].trim(), r[2] == null ? "" : r[2].trim()));
+            }
+        } catch (Exception e) {
+            // only informative
+        }
+        out.remove("");
+        return String.join(", ", out);
+    }
+
+    /** \\TY:CL_X\\ME:DO_IT\\SE:END\\EI -> CL_X->DO_IT (end); an unknown form is shown with the program, as SAP stores it. */
+    static String place(String program, String fullName) {
+        Matcher m = Pattern.compile("\\\\TY:([^\\\\]+)\\\\ME:([^\\\\]+)(?:\\\\SE:(BEGIN|END))?\\\\EI").matcher(fullName);
+        if (!m.matches()) return (program + " " + fullName).trim();
+        return m.group(1) + "->" + m.group(2) + (m.group(3) == null ? "" : " (" + m.group(3).toLowerCase(Locale.ROOT) + ")");
     }
 
     /** Some ADT versions wrap the code of an enhancement in XML, encoded as base64. */
