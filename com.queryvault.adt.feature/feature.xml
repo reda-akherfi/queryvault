@@ -2,7 +2,7 @@
 <feature
       id="com.queryvault.adt.feature"
       label="Query Vault for ADT"
-      version="2.0.0.qualifier"
+      version="2.0.1.qualifier"
       provider-name="local">
 
    <description>

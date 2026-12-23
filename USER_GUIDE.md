@@ -123,7 +123,7 @@ Every line below `#qv code` is one of these:
 |---|---|---|
 | `systems=` | `#qv code` line | As for queries. Source code is the same in every client, so each system is read only once |
 | `max=` | `#qv code` line | Largest number of objects per system; the default is 50. The index names the ones left out |
-| `tests=yes` | `#qv code` line or a single line | Also read local test classes; they are left out by default |
+| `tests=yes` | `#qv code` line or a single line | Also read local test classes; they are left out by default. The index says *no test classes* if a class has none |
 | `version=inactive` | `#qv code` line or a single line | Read your changes that aren't activated yet |
 
 **Types:** `CLAS` classes, `INTF` interfaces, `PROG` programs, `INCL` includes, `FUGR` function groups (with all includes and function modules), `FUNC` single function modules, `DDLS` CDS views, `DCLS` access controls, `DDLX` metadata extensions, `BDEF` behavior definitions, `SRVD` service definitions, `TABL` tables and structures. Data elements, domains, message classes and customizing have no source code; read them with queries.

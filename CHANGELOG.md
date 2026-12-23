@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.1
+
+Corrections after the first run on a real system.
+
+- Local types, macros and test classes of a class: if SAP has them but they could not be read, the object is now marked *partial* with the reason. Before, they were left out without a word
+- `tests=yes`: the index says *no test classes* if a class has none
+- Function groups: the generated include `…$01` is left out, and `…T00` of maintenance dialogs is no longer mistaken for a test include
+
 ## 2.0.0
 
 **New: source code.** A batch can now ask for the source code of repository objects next to its queries.

@@ -2,10 +2,13 @@ package com.queryvault.adt.code;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import com.queryvault.adt.code.CodeObject.Part;
 
@@ -99,23 +102,51 @@ public final class CodeFetcher {
     private void fetchClass(CodeObject o) throws Exception {
         String base = ADT + "oo/classes/" + enc(o.name);
         main(o, "main [Eclipse tab: Global Class]", base);
-        include(o, "local definitions [Eclipse tab: Class-relevant Local Types]", base + "/includes/definitions");
-        include(o, "local implementations [Eclipse tab: Local Types]", base + "/includes/implementations");
-        include(o, "macros [Eclipse tab: Macros]", base + "/includes/macros");
-        if (o.tests) include(o, "test classes [Eclipse tab: Test Classes]", base + "/includes/testclasses");
+        Map<String, String> absent = new LinkedHashMap<>(); // include name in SAP -> part
+        include(o, "local definitions [Eclipse tab: Class-relevant Local Types]", base + "/includes/definitions", "CCDEF", absent);
+        include(o, "local implementations [Eclipse tab: Local Types]", base + "/includes/implementations", "CCIMP", absent);
+        include(o, "macros [Eclipse tab: Macros]", base + "/includes/macros", "CCMAC", absent);
+        int before = o.parts.size() + o.partErrors.size();
+        if (o.tests) include(o, "test classes [Eclipse tab: Test Classes]", base + "/includes/testclasses", "CCAU", absent);
+        boolean noTests = o.parts.size() + o.partErrors.size() == before;
+        if (!absent.isEmpty()) noTests &= !reportAbsent(o, absent);
+        if (o.tests && noTests) o.notes.add("no test classes");
     }
 
-    /** A class include that doesn't exist is normal; any other failure is reported, so nothing goes missing silently. */
-    private void include(CodeObject o, String title, String address) {
+    /**
+     * ADT answered "not found" for these parts. That is normal if the class has no such include, so SAP's list of
+     * programs decides: a part that exists there is reported. Returns false only if it is certain that no test classes are missing.
+     */
+    private boolean reportAbsent(CodeObject o, Map<String, String> absent) {
+        String names = absent.keySet().stream().map(CodeResolver::lit).collect(Collectors.joining(", "));
+        boolean tests = false;
+        try {
+            for (String[] r : sql.run("SELECT name FROM trdir\n WHERE name IN ( " + names + " )", 10).rows) {
+                String n = r[0].trim();
+                if (!absent.containsKey(n)) continue;
+                o.partErrors.add("could not read " + absent.get(n) + ": ADT did not find it, but SAP has the include " + n);
+                tests |= n.endsWith("CCAU");
+            }
+        } catch (Exception e) {
+            o.notes.add("could not check if there are more local parts (" + String.join(", ", absent.values()) + ")");
+            return true; // unknown, so don't claim that there are no tests
+        }
+        return tests;
+    }
+
+    /** A class include that doesn't exist goes to {@code absent}; any other failure is reported, so nothing goes missing silently. */
+    private void include(CodeObject o, String title, String address, String suffix, Map<String, String> absent) {
         try {
             String text = read(o, address);
             if (!isEmptyTemplate(text)) o.parts.add(new Part(title, text));
         } catch (Missing e) {
-            // the class has no such include
+            absent.put(o.name + "=".repeat(Math.max(0, 30 - o.name.length())) + suffix, plain(title));
         } catch (Exception e) {
-            o.partErrors.add("could not read " + title.replaceAll("\\s*\\[.*", "") + ": " + CodeResolver.message(e));
+            o.partErrors.add("could not read " + plain(title) + ": " + CodeResolver.message(e));
         }
     }
+
+    private static String plain(String title) { return title.replaceAll("\\s*\\[.*", ""); }
 
     /** New classes contain only SAP's generated comment lines ("*"* use this source file for ...") in their includes. */
     static boolean isEmptyTemplate(String text) {
@@ -152,7 +183,8 @@ public final class CodeFetcher {
         for (String n : sorted) {
             String suffix = n.substring(prefix.length());
             if (suffix.matches("U(XX|\\d\\d)")) continue;      // generated frame of the function modules read below
-            if (suffix.matches("T\\d\\d") && !o.tests) continue; // local test classes
+            if (suffix.contains("$")) continue;                // generated copy of a function module's interface
+            if (suffix.equals("T99") && !o.tests) continue;    // local test classes
             part(o, "include " + n, base + "/includes/" + enc(n));
         }
         try {
