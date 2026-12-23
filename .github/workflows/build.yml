@@ -1,17 +1,18 @@
 name: Build and publish update site
 
+# main          -> builds, publishes the update site, and creates a GitHub release when the version is new
+# release/...   -> only builds, to check a change before it reaches the update site
+# stable-...    -> builds and creates a release of an older version, without touching the update site
 on:
   push:
-    branches: [ main ]
+    branches: [ main, 'release/**', 'stable-*' ]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -29,6 +30,26 @@ jobs:
       - name: Build plug-in, feature and update site
         run: mvn -B -ntp clean verify
 
+      - name: Check that the plug-in is complete
+        env:
+          EXTRA: icons/results.png
+        run: |
+          jar=$(ls com.queryvault.site/target/repository/plugins/com.queryvault.adt_*.jar)
+          unzip -l "$jar" > contents.txt
+          for f in plugin.xml icons/vault.png com/queryvault/adt/ui/QueryVaultView.class com/queryvault/adt/ui/ResultsView.class \
+                   $EXTRA; do
+            grep -q "$f" contents.txt || { echo "::error::$f is missing in $jar"; exit 1; }
+          done
+          echo "$jar"; tail -1 contents.txt
+
+      - name: Pack the update site for offline installation
+        run: cd com.queryvault.site/target/repository && zip -qr "$GITHUB_WORKSPACE/site.zip" .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site-zip
+          path: site.zip
+
       - name: Add a landing page
         run: |
           cat > com.queryvault.site/target/repository/index.html <<'HTML'
@@ -39,16 +60,47 @@ jobs:
           </body></html>
           HTML
 
-      - uses: actions/upload-pages-artifact@v3
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
         with:
           path: com.queryvault.site/target/repository
 
   deploy:
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  release:
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/stable-')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: site-zip
+      - name: Create the release if this version doesn't have one
+        run: |
+          version=$(grep -m1 -oP '(?<=<version>)[0-9.]+(?=-SNAPSHOT)' pom.xml)
+          if gh release view "v$version" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "Release v$version already exists."
+            exit 0
+          fi
+          awk -v v="$version" '/^## /{on = ($2 == v)} on && !/^## /' CHANGELOG.md > notes.md
+          mv site.zip "queryvault-$version.zip"
+          latest=$([ "$GITHUB_REF" = refs/heads/main ] && echo true || echo false)
+          gh release create "v$version" "queryvault-$version.zip" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Query Vault $version" --notes-file notes.md --latest=$latest
