@@ -25,7 +25,13 @@ import org.eclipse.ui.IWorkbenchPage;
 import org.eclipse.ui.PlatformUI;
 
 import com.queryvault.adt.adt.AdtBridge;
+import com.queryvault.adt.adt.AdtSource;
 import com.queryvault.adt.adt.AdtSystem;
+import com.queryvault.adt.code.CodeRequest;
+import com.queryvault.adt.code.CodeResolver;
+import com.queryvault.adt.code.CodeResult;
+import com.queryvault.adt.code.CodeRunner;
+import com.queryvault.adt.code.CodeWriter;
 import com.queryvault.adt.model.Params;
 import com.queryvault.adt.model.QuickBatch;
 import com.queryvault.adt.model.SavedQuery;
@@ -38,6 +44,8 @@ import com.queryvault.adt.result.ResultWriter;
  * Turns a run request into tasks (one per system x query), asks for parameters, logs on,
  * runs one background job per system, and saves the files.
  * Two entry points: history mode (saved queries x ticked systems) and quick mode (a pasted batch).
+ * A batch can also ask for source code ("#qv code"). That runs in its own jobs and has its own files:
+ * whatever happens there, the queries run, finish and are saved as if it weren't there.
  */
 final class RunCoordinator {
     private RunCoordinator() {}
@@ -57,9 +65,26 @@ final class RunCoordinator {
         }
     }
 
+    /** One "#qv code" block on one system. {@code system == null} means the named system is not open. */
+    static final class CodeTask {
+        final int order;
+        final AdtSystem system;
+        final String missingSystem;
+        final QuickBatch.CodeBlock block;
+        String note = "";
+
+        CodeTask(int order, AdtSystem system, String missingSystem, QuickBatch.CodeBlock block) {
+            this.order = order;
+            this.system = system;
+            this.missingSystem = missingSystem;
+            this.block = block;
+        }
+    }
+
     /** What a run is; kept so Ctrl+Alt+Q, L can repeat it. */
     static final class Plan {
         List<Task> tasks = new ArrayList<>();
+        List<CodeTask> codeTasks = new ArrayList<>();
         Map<String, String> values = new LinkedHashMap<>();
         String title = "";
         String script; // quick mode: the pasted text, saved next to the results
@@ -101,7 +126,7 @@ final class RunCoordinator {
             return false;
         }
         QuickBatch batch = QuickBatch.parse(text);
-        if (batch.items.isEmpty()) {
+        if (batch.items.isEmpty() && batch.codeBlocks.isEmpty()) {
             MessageDialog.openInformation(shell, "Query Vault — quick run", "The batch contains no SQL.");
             return false;
         }
@@ -138,7 +163,14 @@ final class RunCoordinator {
             }
             for (AdtSystem s : matched) plan.tasks.add(new Task(order++, s, null, q));
         }
-        if (plan.tasks.isEmpty()) {
+        for (QuickBatch.CodeBlock c : batch.codeBlocks) {
+            SavedQuery lines = new SavedQuery(); // never run: only so that its {{parameters}} are asked for as well
+            lines.sql = c.text();
+            queries.add(lines);
+            usedTicked |= batch.systemsFor(c) == null;
+            addCodeTasks(plan, c, batch.systemsFor(c), available, ticked);
+        }
+        if (plan.tasks.isEmpty() && plan.codeTasks.isEmpty()) {
             MessageDialog.openInformation(shell, "Query Vault — quick run", usedTicked
                     ? "The batch doesn't name any systems and none are ticked under \"Run on\"."
                     : "No systems to run on.");
@@ -146,10 +178,42 @@ final class RunCoordinator {
         }
         Set<String> targets = new LinkedHashSet<>();
         for (Task t : plan.tasks) targets.add(t.system != null ? t.system.label() : t.missingSystem);
+        for (CodeTask t : plan.codeTasks) targets.add(t.system != null ? t.system.label() : t.missingSystem);
         if (askParams(shell, queries, plan, plan.title + "  →  " + String.join(", ", targets))) {
             execute(shell, page, plan);
         }
         return true;
+    }
+
+    /** Source code is the same in every client, so each system (SID) is read only once. */
+    private static void addCodeTasks(Plan plan, QuickBatch.CodeBlock block, List<String> names, List<AdtSystem> available,
+            List<AdtSystem> ticked) {
+        Set<AdtSystem> matched = new LinkedHashSet<>();
+        if (names == null) {
+            matched.addAll(ticked);
+        } else {
+            for (String n : names) {
+                boolean found = false;
+                for (AdtSystem s : available) {
+                    if (s.matches(n)) {
+                        matched.add(s);
+                        found = true;
+                    }
+                }
+                if (!found) plan.codeTasks.add(new CodeTask(plan.codeTasks.size(), null, n, block));
+            }
+        }
+        Map<String, CodeTask> bySid = new LinkedHashMap<>();
+        for (AdtSystem s : matched) {
+            CodeTask same = s.sid.isEmpty() ? null : bySid.get(s.sid);
+            if (same != null) {
+                same.note = "Read from " + same.system.label() + " only: source code is the same in every client of " + s.sid + ".";
+                continue;
+            }
+            CodeTask t = new CodeTask(plan.codeTasks.size(), s, null, block);
+            bySid.put(s.sid, t);
+            plan.codeTasks.add(t);
+        }
     }
 
     // ------------------------------------------------------------------ repeat
@@ -186,16 +250,22 @@ final class RunCoordinator {
             if (t.system == null) missing.add(t);
             else bySystem.computeIfAbsent(t.system, k -> new ArrayList<>()).add(t);
         }
+        Set<AdtSystem> declined = new LinkedHashSet<>();
         for (AdtSystem s : new ArrayList<>(bySystem.keySet())) {
             try {
-                if (!AdtBridge.ensureLoggedOn(s, PlatformUI.getWorkbench().getProgressService())) bySystem.remove(s);
+                if (!AdtBridge.ensureLoggedOn(s, PlatformUI.getWorkbench().getProgressService())) {
+                    bySystem.remove(s);
+                    declined.add(s);
+                }
             } catch (Throwable t) {
                 // logon helper unavailable or failed: the query itself will report the real problem
             }
         }
-        int total = missing.size();
+        List<CodeTask> code = codeTasksAfterLogon(plan, bySystem.keySet(), declined);
+        int total = missing.size() + code.size();
         for (List<Task> l : bySystem.values()) total += l.size();
         if (total == 0) return;
+        boolean hasQueries = total > code.size();
 
         ResultsView view;
         try {
@@ -206,6 +276,7 @@ final class RunCoordinator {
         }
         long runId = view.beginRun(total);
         Display display = shell.getDisplay();
+        Output output = new Output(plan, display, view, runId, hasQueries, !code.isEmpty());
         List<QueryResult> all = new ArrayList<>();
         AtomicInteger remaining = new AtomicInteger(bySystem.size() + 1);
         Map<SavedQuery, QState> states = states(plan.tasks, missing, bySystem);
@@ -223,7 +294,7 @@ final class RunCoordinator {
             states.get(t.query).done(r);
             view.addResult(runId, r);
         }
-        if (remaining.decrementAndGet() == 0) finish(display, view, runId, all, plan);
+        if (remaining.decrementAndGet() == 0 && hasQueries) output.queriesDone(all);
 
         for (Map.Entry<AdtSystem, List<Task>> e : bySystem.entrySet()) {
             AdtSystem s = e.getKey();
@@ -253,12 +324,143 @@ final class RunCoordinator {
                         states.get(t.query).done(r); // always, so queries waiting on this one never hang
                         display.asyncExec(() -> view.addResult(runId, r));
                     }
-                    if (remaining.decrementAndGet() == 0) finish(display, view, runId, all, plan);
+                    if (remaining.decrementAndGet() == 0) output.queriesDone(all);
                     return Status.OK_STATUS;
                 }
             };
             job.schedule();
         }
+        if (!code.isEmpty()) runCode(code, plan, output, states, available);
+    }
+
+    // ------------------------------------------------------------------ source code
+
+    /** Code tasks that can run; asks for a logon where no query of this run did already. */
+    private static List<CodeTask> codeTasksAfterLogon(Plan plan, Set<AdtSystem> loggedOn, Set<AdtSystem> declined) {
+        List<CodeTask> out = new ArrayList<>();
+        Set<AdtSystem> asked = new LinkedHashSet<>(loggedOn);
+        for (CodeTask t : plan.codeTasks) {
+            if (t.system != null && !declined.contains(t.system) && asked.add(t.system)) {
+                try {
+                    if (!AdtBridge.ensureLoggedOn(t.system, PlatformUI.getWorkbench().getProgressService())) declined.add(t.system);
+                } catch (Throwable e) {
+                    // the request itself will report the real problem
+                }
+            }
+            if (t.system == null || !declined.contains(t.system)) out.add(t);
+        }
+        return out;
+    }
+
+    /** One background job per system, separate from the query jobs. */
+    private static void runCode(List<CodeTask> tasks, Plan plan, Output output, Map<SavedQuery, QState> states, String available) {
+        List<CodeResult> all = java.util.Collections.synchronizedList(new ArrayList<>());
+        Map<AdtSystem, List<CodeTask>> bySystem = new LinkedHashMap<>();
+        for (CodeTask t : tasks) {
+            if (t.system != null) {
+                bySystem.computeIfAbsent(t.system, k -> new ArrayList<>()).add(t);
+                continue;
+            }
+            CodeResult r = codeBase(t);
+            r.error = "System \"" + t.missingSystem + "\" is not open in this workspace. Open its ABAP project in "
+                    + "Project Explorer, or check the name. Open systems: " + (available.isEmpty() ? "none" : available);
+            all.add(r);
+            output.view.addCode(output.runId, r);
+        }
+        AtomicInteger remaining = new AtomicInteger(bySystem.size());
+        if (bySystem.isEmpty()) output.codeDone(all);
+
+        for (Map.Entry<AdtSystem, List<CodeTask>> e : bySystem.entrySet()) {
+            AdtSystem s = e.getKey();
+            Job job = new Job("Query Vault code on " + s.label()) {
+                @Override
+                protected IStatus run(IProgressMonitor monitor) {
+                    SubMonitor sub = SubMonitor.convert(monitor, 100);
+                    CodeResolver.Sql sql = (statement, maxRows) -> {
+                        QueryResult r = new QueryResult();
+                        ResultParser.parseInto(AdtBridge.runSql(s, statement, maxRows, sub.setWorkRemaining(100).split(1)), r);
+                        return r;
+                    };
+                    CodeRunner runner = new CodeRunner(cancellable(sql), path -> {
+                        try {
+                            return AdtSource.read(s, path, sub.setWorkRemaining(100).split(1));
+                        } catch (OperationCanceledException ex) {
+                            throw new SkipException("Skipped: cancelled.");
+                        }
+                    });
+                    for (CodeTask t : e.getValue()) {
+                        CodeResult r = codeBase(t);
+                        try {
+                            runCodeTask(t, r, runner, plan, output, states, sub);
+                        } catch (Throwable ex) {
+                            r.error = AdtBridge.describe(ex);
+                        }
+                        all.add(r);
+                        output.display.asyncExec(() -> output.view.addCode(output.runId, r));
+                    }
+                    if (remaining.decrementAndGet() == 0) output.codeDone(all);
+                    return Status.OK_STATUS;
+                }
+            };
+            job.schedule();
+        }
+    }
+
+    private static CodeResolver.Sql cancellable(CodeResolver.Sql sql) {
+        return (statement, maxRows) -> {
+            try {
+                return sql.run(statement, maxRows);
+            } catch (OperationCanceledException e) {
+                throw new SkipException("Skipped: cancelled.");
+            }
+        };
+    }
+
+    private static void runCodeTask(CodeTask t, CodeResult r, CodeRunner runner, Plan plan, Output output,
+            Map<SavedQuery, QState> states, SubMonitor monitor) throws Exception {
+        CodeRequest request = CodeRequest.parse(t.block.name, Params.apply(t.block.text(), plan.values), t.block.max,
+                t.block.tests, t.block.inactive);
+        Set<String> cutOff = new LinkedHashSet<>();
+        runner.run(request, ref -> {
+            try {
+                List<String> values = refValues(ref, Integer.MAX_VALUE, t.system, states, monitor, cutOff);
+                if (values.isEmpty()) {
+                    throw new SkipException("Skipped: \"" + ref.query + "\" returned no values for " + ref.column);
+                }
+                return values;
+            } catch (OperationCanceledException e) {
+                throw new SkipException("Skipped: cancelled.");
+            }
+        }, r, (done, total, name) -> {
+            monitor.subTask(name);
+            output.display.asyncExec(() -> output.view.codeProgress(output.runId, r.systemLabel, done + 1, total, name));
+        }, monitor::isCanceled);
+        for (String q : cutOff) {
+            r.notes.add("The query \"" + q + "\" hit its row limit, so its list of names may be incomplete. Raise its rows=.");
+        }
+        if (r.error == null) {
+            try {
+                CodeWriter.writeObjects(output.folder(), r);
+            } catch (Exception e) {
+                r.notes.add("The individual files could not be written: " + e);
+            }
+        }
+    }
+
+    private static CodeResult codeBase(CodeTask t) {
+        CodeResult r = new CodeResult();
+        r.order = t.order;
+        r.blockName = t.block.name;
+        if (t.system != null) {
+            r.systemLabel = t.system.label();
+            r.sid = t.system.sid;
+            r.client = t.system.client;
+            r.projectName = t.system.projectName;
+        } else {
+            r.systemLabel = t.missingSystem;
+        }
+        if (!t.note.isEmpty()) r.notes.add(t.note);
+        return r;
     }
 
     // ------------------------------------------------------------------ chaining
@@ -314,55 +516,68 @@ final class RunCoordinator {
         QState mine = states.get(t.query);
         Map<String, List<String>> values = new LinkedHashMap<>();
         for (com.queryvault.adt.model.Chain.Ref ref : refs) {
-            QState src = null;
-            String srcName = null;
-            for (Map.Entry<SavedQuery, QState> e : states.entrySet()) {
-                if (com.queryvault.adt.model.Chain.norm(e.getKey().name).equals(com.queryvault.adt.model.Chain.norm(ref.query))) {
-                    src = e.getValue();
-                    srcName = e.getKey().name;
-                }
-            }
-            if (src == null) {
-                throw new SkipException("Skipped: refers to a query named \"" + ref.query + "\", which is not in this run.");
-            }
-            if (src.index >= mine.index) {
-                throw new SkipException("Skipped: \"" + srcName + "\" must come before this query in the batch.");
-            }
-            while (!src.latch.await(300, java.util.concurrent.TimeUnit.MILLISECONDS)) {
-                if (monitor.isCanceled()) throw new OperationCanceledException();
-            }
-            List<QueryResult> pool = new ArrayList<>();
-            synchronized (src.results) {
-                for (QueryResult r : src.results) {
-                    if (r.ok() && r.projectName.equals(s.projectName)) pool.add(r);
-                }
-                if (pool.isEmpty()) {
-                    for (QueryResult r : src.results) {
-                        if (r.ok()) pool.add(r);
-                    }
-                }
-            }
-            if (pool.isEmpty()) throw new SkipException("Skipped: \"" + srcName + "\" failed, so there are no values to use.");
-            java.util.LinkedHashSet<String> merged = new java.util.LinkedHashSet<>();
-            boolean columnFound = false;
-            for (QueryResult r : pool) {
-                List<String> v = com.queryvault.adt.model.Chain.distinct(r.columns, r.rows, ref.column);
-                if (v != null) {
-                    columnFound = true;
-                    merged.addAll(v);
-                }
-            }
-            if (!columnFound) {
-                throw new SkipException("Skipped: \"" + srcName + "\" has no column " + ref.column + ". Its columns: "
-                        + String.join(", ", pool.get(0).columns));
-            }
-            values.put(ref.key(), new ArrayList<>(merged));
+            values.put(ref.key(), refValues(ref, mine.index, s, states, monitor, null));
         }
         try {
             return com.queryvault.adt.model.Chain.expand(sql, values);
         } catch (IllegalStateException e) {
             throw new SkipException(e.getMessage());
         }
+    }
+
+    /**
+     * Waits for the referenced query and returns the distinct values of the column.
+     *
+     * @param before position the referenced query must come before
+     * @param cutOff collects the names of queries that hit their row limit; may be null
+     */
+    private static List<String> refValues(com.queryvault.adt.model.Chain.Ref ref, int before, AdtSystem s,
+            Map<SavedQuery, QState> states, IProgressMonitor monitor, Set<String> cutOff)
+            throws SkipException, InterruptedException {
+        QState src = null;
+        String srcName = null;
+        for (Map.Entry<SavedQuery, QState> e : states.entrySet()) {
+            if (com.queryvault.adt.model.Chain.norm(e.getKey().name).equals(com.queryvault.adt.model.Chain.norm(ref.query))) {
+                src = e.getValue();
+                srcName = e.getKey().name;
+            }
+        }
+        if (src == null) {
+            throw new SkipException("Skipped: refers to a query named \"" + ref.query + "\", which is not in this run.");
+        }
+        if (src.index >= before) {
+            throw new SkipException("Skipped: \"" + srcName + "\" must come before this query in the batch.");
+        }
+        while (!src.latch.await(300, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+            if (monitor.isCanceled()) throw new OperationCanceledException();
+        }
+        List<QueryResult> pool = new ArrayList<>();
+        synchronized (src.results) {
+            for (QueryResult r : src.results) {
+                if (r.ok() && r.projectName.equals(s.projectName)) pool.add(r);
+            }
+            if (pool.isEmpty()) {
+                for (QueryResult r : src.results) {
+                    if (r.ok()) pool.add(r);
+                }
+            }
+        }
+        if (pool.isEmpty()) throw new SkipException("Skipped: \"" + srcName + "\" failed, so there are no values to use.");
+        java.util.LinkedHashSet<String> merged = new java.util.LinkedHashSet<>();
+        boolean columnFound = false;
+        for (QueryResult r : pool) {
+            if (r.truncated && cutOff != null) cutOff.add(srcName);
+            List<String> v = com.queryvault.adt.model.Chain.distinct(r.columns, r.rows, ref.column);
+            if (v != null) {
+                columnFound = true;
+                merged.addAll(v);
+            }
+        }
+        if (!columnFound) {
+            throw new SkipException("Skipped: \"" + srcName + "\" has no column " + ref.column + ". Its columns: "
+                    + String.join(", ", pool.get(0).columns));
+        }
+        return new ArrayList<>(merged);
     }
 
     /** Runs one statement, or several chunks of a long value list, merging their rows into one result. */
@@ -408,23 +623,80 @@ final class RunCoordinator {
         return r;
     }
 
-    private static void finish(Display display, ResultsView view, long runId, List<QueryResult> all, Plan plan) {
-        List<QueryResult> ordered;
-        synchronized (all) {
-            ordered = new ArrayList<>(all);
+    // ------------------------------------------------------------------ files
+
+    /** Saves a run. Queries and code finish independently; the last one of them completes the run in the view. */
+    private static final class Output {
+        final Plan plan;
+        final Display display;
+        final ResultsView view;
+        final long runId;
+        private final AtomicInteger open;
+        private File folder;
+        // written by one job, read after the countdown above
+        private volatile List<QueryResult> results = new ArrayList<>();
+        private volatile File bundle;
+        private volatile List<CodeResult> code = new ArrayList<>();
+        private volatile File codeFile;
+        private volatile String error;
+
+        Output(Plan plan, Display display, ResultsView view, long runId, boolean hasQueries, boolean hasCode) {
+            this.plan = plan;
+            this.display = display;
+            this.view = view;
+            this.runId = runId;
+            this.open = new AtomicInteger((hasQueries ? 1 : 0) + (hasCode ? 1 : 0));
         }
-        ordered.sort(Comparator.comparingInt(r -> r.order));
-        File bundle = null;
-        String error = null;
-        try {
-            File dir = ResultWriter.newRunFolder(VaultFiles.resultsRoot(), plan.title);
-            bundle = ResultWriter.write(dir, ordered, plan.title, plan.script);
-        } catch (Exception e) {
-            error = e.toString();
+
+        /** The run's folder; created by whoever needs it first. */
+        synchronized File folder() {
+            if (folder == null) folder = ResultWriter.newRunFolder(VaultFiles.resultsRoot(), plan.title);
+            return folder;
         }
-        File b = bundle;
-        String err = error;
-        boolean copyPath = plan.quick;
-        display.asyncExec(() -> view.endRun(runId, ordered, b, err, copyPath));
+
+        void queriesDone(List<QueryResult> all) {
+            List<QueryResult> ordered;
+            synchronized (all) {
+                ordered = new ArrayList<>(all);
+            }
+            ordered.sort(Comparator.comparingInt(r -> r.order));
+            results = ordered;
+            try {
+                bundle = ResultWriter.write(folder(), ordered, plan.title, plan.script);
+            } catch (Exception e) {
+                failed(e);
+            }
+            done();
+        }
+
+        void codeDone(List<CodeResult> all) {
+            List<CodeResult> ordered = new ArrayList<>(all);
+            ordered.sort(Comparator.comparingInt(r -> r.order));
+            code = ordered;
+            try {
+                codeFile = CodeWriter.writeCombined(folder(), ordered, plan.title);
+                File batch = new File(folder(), ResultWriter.BATCH_NAME);
+                if (plan.tasks.isEmpty() && plan.script != null) {
+                    java.nio.file.Files.write(batch.toPath(), plan.script.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                }
+            } catch (Exception e) {
+                failed(e);
+            }
+            done();
+        }
+
+        private synchronized void failed(Exception e) {
+            error = error == null ? e.toString() : error + "; " + e;
+        }
+
+        private void done() {
+            if (open.decrementAndGet() > 0) return;
+            boolean copyPath = plan.quick;
+            if (code.isEmpty()) {
+                display.asyncExec(() -> view.endRun(runId, results, bundle, error, copyPath));
+            } else {
+                display.asyncExec(() -> view.endRunWithCode(runId, results, bundle, code, codeFile, error, copyPath));
+            }
+        }
     }
 }

@@ -24,7 +24,6 @@ import com.queryvault.adt.adt.AdtBridge;
 import com.queryvault.adt.adt.AdtSystem;
 import com.queryvault.adt.model.StateStore;
 import com.queryvault.adt.model.VaultFiles;
-import com.queryvault.adt.result.ResultWriter;
 
 /**
  * One handler for all Query Vault keyboard commands (see plugin.xml). Default keys: Ctrl+Alt+Q, then a letter.
@@ -84,9 +83,9 @@ public class VaultCommands extends AbstractHandler {
                 }
                 case "copyText": {
                     ResultsView rv = (ResultsView) page.findView(ResultsView.ID);
-                    if (rv != null && !rv.results().isEmpty()) {
-                        Desktop.copy(ResultWriter.toText(rv.results()));
-                        feedback(page, "Query Vault: copied " + rv.results().size() + " result(s) as text");
+                    if (rv != null && rv.hasContent()) {
+                        Desktop.copy(rv.asText());
+                        feedback(page, "Query Vault: copied " + rv.contentSummary() + " as text");
                         break;
                     }
                     File b = latestBundle(page);
@@ -95,7 +94,7 @@ public class VaultCommands extends AbstractHandler {
                         break;
                     }
                     Desktop.copy(new String(Files.readAllBytes(b.toPath()), StandardCharsets.UTF_8));
-                    feedback(page, "Query Vault: copied the last saved run (XML) from " + b.getParentFile().getName());
+                    feedback(page, "Query Vault: copied " + b.getName() + " of the last saved run from " + b.getParentFile().getName());
                     break;
                 }
                 case "openFolder": {
@@ -117,8 +116,8 @@ public class VaultCommands extends AbstractHandler {
     /** The current run's file if the Results view has one, else the newest run saved on disk. */
     private static File latestBundle(IWorkbenchPage page) {
         ResultsView rv = (ResultsView) page.findView(ResultsView.ID);
-        if (rv != null && rv.bundle() != null && rv.bundle().isFile()) return rv.bundle();
-        return ResultWriter.latestBundle(VaultFiles.resultsRoot());
+        if (rv != null && rv.mainFile() != null && rv.mainFile().isFile()) return rv.mainFile();
+        return RunFiles.latest(VaultFiles.resultsRoot());
     }
 
     private static void noResults(Shell shell) {

@@ -8,6 +8,7 @@ import org.eclipse.swt.graphics.Image;
 import org.eclipse.swt.graphics.RGB;
 import org.eclipse.swt.widgets.Control;
 
+import com.queryvault.adt.code.CodeResult;
 import com.queryvault.adt.result.QueryResult;
 
 /**
@@ -27,6 +28,16 @@ final class Look {
     /** status: ok, truncated, error, skipped */
     Image icon(String status) {
         return image("tab_" + ("truncated".equals(status) || "error".equals(status) || "skipped".equals(status) ? status : "ok"));
+    }
+
+    /** Code tabs have their own icon while everything is fine; problems look the same as for queries. */
+    Image icon(CodeResult r) {
+        return "ok".equals(r.status()) ? image("tab_code") : icon(r.status());
+    }
+
+    /** Icon and colour state of one object: ok, error (also for partly read objects) or skipped. */
+    static String state(String objectStatus) {
+        return "partial".equals(objectStatus) ? "error" : objectStatus;
     }
 
     Image image(String name) {

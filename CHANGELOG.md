@@ -1,0 +1,27 @@
+# Changelog
+
+## 2.0.0
+
+**New: source code.** A batch can now ask for the source code of repository objects next to its queries.
+
+- `#qv code` blocks list objects by name, wildcard (`CLAS ZCL_US_NEX*`), values of a query (`CLAS {{@Task classes.OBJ_NAME}}`), `TRANSPORT` or `PACKAGE`
+- Classes, interfaces, programs, includes, function groups, function modules, CDS views, access controls, metadata extensions, behavior definitions, service definitions, tables and structures
+- One clean file per object under `code\`, plus `ALL_CODE.txt`: an index and all sources with the line numbers of the Eclipse editor
+- Options `max=`, `tests=yes` and `version=inactive`
+- The same object on two systems: identical copies are written once, different ones are marked
+- One tab per code block with the status of every object; a double-click opens the source
+- Read-only: the plug-in sends the same requests the ADT editors use to show source code
+
+**Unchanged:** queries, chaining, the saved library and `ALL_RESULTS.xml`. Code is read in separate background jobs, and the query results are saved without waiting for it.
+
+## 1.1.0
+
+The last version with queries only.
+
+- History mode: a searchable library of saved, parameterized queries, run on several systems at once
+- Quick mode: run a pasted `#qv` batch on the systems it names (Ctrl+Alt+Q, V)
+- Chained queries: `{{@Query name.COLUMN}}`
+- Coloured result tabs, and a clear warning when a result is cut off by its row limit
+- One `ALL_RESULTS.xml` per run
+
+To install it from the zip file, see *Going back to an older version* in the user guide of 2.0.0.

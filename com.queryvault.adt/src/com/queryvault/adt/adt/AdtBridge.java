@@ -314,7 +314,7 @@ public final class AdtBridge {
     }
 
     /** IContentHandler implemented with a dynamic proxy, so we don't need ADT's jars at compile time. */
-    private static Object handler(Class<?> handlerType, String contentType, Class<?> dataType) {
+    static Object handler(Class<?> handlerType, String contentType, Class<?> dataType) {
         return Proxy.newProxyInstance(AdtBridge.class.getClassLoader(), new Class<?>[] { handlerType },
                 (proxy, m, args) -> {
                     switch (m.getName()) {
@@ -372,11 +372,11 @@ public final class AdtBridge {
 
     // ------------------------------------------------------------------ reflection helpers
 
-    private static Class<?> cls(String name) throws ClassNotFoundException {
+    static Class<?> cls(String name) throws ClassNotFoundException {
         return Class.forName(name, true, AdtBridge.class.getClassLoader());
     }
 
-    private static Object call(Object target, String name) throws Exception {
+    static Object call(Object target, String name) throws Exception {
         if (target == null) throw new IllegalStateException("null target for " + name + "()");
         return invoke(method(target, name, 0, -1, null), target);
     }
@@ -394,7 +394,7 @@ public final class AdtBridge {
     }
 
     /** Finds a public method whose parameter types accept exactly these arguments (null fits any object type). */
-    private static Method compatible(Object target, String name, Object... args) throws NoSuchMethodException {
+    static Method compatible(Object target, String name, Object... args) throws NoSuchMethodException {
         for (Method m : publicMethods(target.getClass())) {
             if (!m.getName().equals(name) || m.getParameterCount() != args.length) continue;
             Class<?>[] p = m.getParameterTypes();
@@ -422,13 +422,13 @@ public final class AdtBridge {
         return Character.class;
     }
 
-    private static String signature(Method m) {
+    static String signature(Method m) {
         return m.getDeclaringClass().getSimpleName() + "." + m.getName() + Arrays.stream(m.getParameterTypes())
                 .map(Class::getName).collect(Collectors.joining(", ", "(", ")"));
     }
 
     /** Public methods, preferring ones declared on public types (internal impl classes are often not public). */
-    private static List<Method> publicMethods(Class<?> c) {
+    static List<Method> publicMethods(Class<?> c) {
         List<Method> preferred = new ArrayList<>();
         List<Method> others = new ArrayList<>();
         Set<Class<?>> types = new LinkedHashSet<>();
@@ -449,7 +449,7 @@ public final class AdtBridge {
         collectTypes(c.getSuperclass(), out);
     }
 
-    private static Object invoke(Method m, Object target, Object... args) throws Exception {
+    static Object invoke(Method m, Object target, Object... args) throws Exception {
         try {
             if (!Modifier.isPublic(m.getDeclaringClass().getModifiers())) m.setAccessible(true);
             return m.invoke(target, args);
@@ -465,7 +465,7 @@ public final class AdtBridge {
         }
     }
 
-    private static String signatures(Class<?> c, String name) {
+    static String signatures(Class<?> c, String name) {
         return publicMethods(c).stream().filter(m -> m.getName().equals(name))
                 .map(m -> m.getName() + Arrays.stream(m.getParameterTypes()).map(Class::getSimpleName)
                         .collect(Collectors.joining(", ", "(", ")")))
@@ -486,7 +486,7 @@ public final class AdtBridge {
 
     private static String str(Object o) { return o == null ? "" : o.toString().trim(); }
 
-    private static byte[] readAll(InputStream in) throws Exception {
+    static byte[] readAll(InputStream in) throws Exception {
         try (InputStream is = in) {
             ByteArrayOutputStream bos = new ByteArrayOutputStream();
             byte[] buf = new byte[16384];

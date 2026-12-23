@@ -1,9 +1,10 @@
 # Query Vault for ADT
 
-An Eclipse plug-in for ABAP Development Tools that adds a searchable library of parameterized ABAP SQL queries. You can run them on several SAP systems at once, see the results in tabs, and export each run as one XML file. It doesn't install anything in SAP: it uses the same backend service as the ADT SQL console, through each ABAP project's existing logon.
+An Eclipse plug-in for ABAP Development Tools that adds a searchable library of parameterized ABAP SQL queries. You can run them on several SAP systems at once, see the results in tabs, and export each run as one XML file. A batch can also read the source code of classes, CDS views, function groups and more. It doesn't install anything in SAP: it uses the same backend service as the ADT SQL console, through each ABAP project's existing logon.
 
 - **Update site (Eclipse):** `https://reda-akherfi.github.io/queryvault/`
 - **Using it:** see [USER_GUIDE.md](USER_GUIDE.md)
+- **What changed:** see [CHANGELOG.md](CHANGELOG.md)
 - **Instruction for Claude (quick mode):** [CLAUDE_INSTRUCTIONS.md](CLAUDE_INSTRUCTIONS.md)
 
 ---
@@ -22,8 +23,9 @@ An Eclipse plug-in for ABAP Development Tools that adds a searchable library of 
 
 | Package | Classes |
 |---|---|
-| `adt` | `AdtBridge`: the only class that talks to ADT (system discovery, logon, `POST /sap/bc/adt/datapreview/freestyle`). `AdtSystem`: one ABAP project |
+| `adt` | `AdtBridge`: system discovery, logon and queries (`POST /sap/bc/adt/datapreview/freestyle`). `AdtSource`: reads source code (`GET …/source/main`). `AdtSystem`: one ABAP project |
 | `model` | `QuickBatch` (parses pasted `#qv` batches), `Chain` (`{{@Query.COLUMN}}` references between queries), `SavedQuery`, `QueryLibrary` (reads and writes `queries.xml`), `Params` (`{{placeholder}}` handling), `StateStore`, `VaultFiles`, `StarterQueries` |
+| `code` | `CodeRequest` (parses a `#qv code` block), `CodeResolver` (wildcards, transports and packages to objects), `CodeFetcher` (reads all parts of an object), `CodeWriter` (`ALL_CODE.txt` and the individual files), `CodeRunner`, `CodeType`, `CodeObject`, `CodeResult` |
 | `result` | `QueryResult`, `ResultParser` (ADT XML to rows), `ResultWriter` (XML and text export) |
 | `ui` | `QueryVaultView`, `ResultsView`, `QueryEditDialog`, `ParamDialog`, `RunCoordinator` (turns history or quick runs into tasks per system, runs them as background jobs), `Desktop`, `OpenVaultHandler` |
 
@@ -36,7 +38,11 @@ An Eclipse plug-in for ABAP Development Tools that adds a searchable library of 
 3. Under **Actions** on GitHub, wait for the green check (about 2–3 minutes).
 4. In your ADT Eclipse, go to **Help > Install New Software…**, select the *Query Vault* site, untick *Contact all update sites…*, and install the update. Restart.
 
-You don't need to edit version numbers. Every build is stamped `1.1.0.vYYYYMMDD-HHMM`, which is always newer than the last one. Change `1.1.0` only for a bigger release: in `pom.xml` (all four, as `-SNAPSHOT`), `MANIFEST.MF` and `feature.xml` (as `.qualifier`).
+You don't need to edit version numbers. Every build is stamped `2.0.0.vYYYYMMDD-HHMM`, which is always newer than the last one.
+
+**To make a release**, change `2.0.0` in `pom.xml` (all four, as `-SNAPSHOT`), `MANIFEST.MF` and `feature.xml` (as `.qualifier`), and add a section to `CHANGELOG.md`. The first build of a new version on `main` creates the GitHub release with those notes and an installable zip.
+
+**To check a bigger change first**, push it to a branch called `release/…`: GitHub builds it, but the update site stays as it is until you merge into `main`.
 
 ### Notes for VS Code
 - The extension *Extension Pack for Java* gives syntax highlighting and navigation.

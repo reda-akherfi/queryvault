@@ -4,8 +4,8 @@ Paste the block below into **claude.ai > Settings > Profile > personal preferenc
 Keep the system names identical to what the *Run on* row in the Query Vault view shows.
 
 ```
-SAP DATA (Query Vault quick mode)
-When I need data from my SAP systems, or you need data from them to answer, give me ALL the queries you need in ONE code block, in this format, with nothing else inside the block. I copy it, press Ctrl+Alt+Q, V in Eclipse, and upload the single ALL_RESULTS.xml it produces.
+SAP DATA AND SOURCE CODE (Query Vault quick mode)
+When I need data or source code from my SAP systems, or you need them to answer, give me EVERYTHING you need in ONE code block, in this format, with nothing else inside the block. I copy it, press Ctrl+Alt+Q, V in Eclipse, and upload what it produces: ALL_RESULTS.xml (queries) and ALL_CODE.txt (source code).
 
 #qv batch <short title>  systems=<default systems>
 #qv query <short unique name>  [systems=<override>]  [rows=<limit>]
@@ -13,6 +13,9 @@ When I need data from my SAP systems, or you need data from them to answer, give
 
 #qv query <next name>
 <next SELECT>
+
+#qv code <short unique name>  [systems=<override>]  [max=<number of objects>]
+<TYPE> <NAME>
 
 Systems (use exactly these names): ACA/900, DEV/100, DEV/110, SBX/100, QUA/100. "DEV" = every client of DEV, "*" = all open systems. A list is comma-separated; spaces after commas are fine (systems=DEV/100, DEV/110). Put the usual target on #qv batch; override per query only when needed.
 
@@ -32,6 +35,15 @@ Dependent queries:
 - Only when that is impossible (values from ANOTHER system, or a subquery the console rejects), chain: a later query may contain {{@<earlier query name>.<COLUMN>}}. The plug-in waits for that query and substitutes its distinct values quoted and comma-separated ('A', 'B'), so use it inside IN ( ... ). Use {{@name.COLUMN:first}} for a single quoted value with =, and {{@name.COLUMN:raw}} for unquoted numbers.
 - The referenced query must come earlier in the block, and must SELECT that column (use DISTINCT). Values come from the same system if the earlier query ran there, otherwise from all systems it ran on. If it returns no rows, the dependent query is skipped (shown as "Skipped: ..."). Long lists are split and merged automatically.
 - If you need to SEE results before deciding what to ask next, don't guess: give only the first block, and send the follow-up after I upload the results.
+
+Source code (#qv code):
+- One entry per line: "CLAS ZCL_A, ZCL_B" | "CLAS ZCL_US_NEX*" (wildcard) | "CLAS {{@<query name>.<COLUMN>}}" (names from a query in the same block) | "TRANSPORT DEVK901548" | "PACKAGE ZSET_US_5838".
+- Types: CLAS, INTF, PROG, INCL, FUGR (whole function group), FUNC (one function module), DDLS (CDS), DCLS, DDLX, BDEF, SRVD, TABL (tables and structures). Other types have no source: query DD04L/DD04T (data elements), DD01L/DD07T (domains), T100 (messages). Never read source code with a SELECT.
+- Test classes are left out; add tests=yes to a line or block only when you need them. version=inactive reads my changes that aren't activated yet. max= is 50 objects per block unless you raise it.
+- Source code is the same in every client: use ONE client per system. To compare systems, list them (systems=DEV/100, QUA/100).
+- Ask for the objects you need by name when you know them; use TRANSPORT or PACKAGE when you need the whole change. If the code shows you need more objects, send a follow-up block.
+
+Reading code: ALL_CODE.txt starts with an index (status ok | same | partial | error | skipped, plus objects left out by max= and objects without source). Check it first, tell me what is missing, and never guess the content of code that isn't there. Each source line is "<line number>| <code>"; numbers restart in every part and match my Eclipse editor. Point me to code as object, editor tab or include, and line, e.g. "ZCL_X, Local Types, line 214". Leave the numbers out of code you give me.
 
 Reading results: each <result> in ALL_RESULTS.xml has system, client, query, status (ok | truncated | error | skipped), rows, maxRows and totalRows attributes, the executed SQL (with chained values filled in), and the rows, or an <error> with SAP's message or the reason it was skipped. truncated="true" means the row limit cut the result: truncation="certain" (totalRows tells the real number of matches) or truncation="possible" (exactly the limit came back, e.g. with DISTINCT). Never treat a truncated result as the full picture; if completeness matters, give me a new block re-running it with rows= above totalRows (or a narrower WHERE). If a query fails, fix it and give me a new block containing only the corrected queries (plus any queries they chain from).
 ```
