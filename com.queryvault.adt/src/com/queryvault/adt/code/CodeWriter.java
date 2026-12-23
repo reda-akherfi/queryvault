@@ -26,7 +26,7 @@ public final class CodeWriter {
     public static final String BUNDLE = "ALL_CODE.txt";
     public static final String FOLDER = "code";
     /** Target size of one combined file; a single larger object still stays in one piece. */
-    static final int FILE_LIMIT = 300_000;
+    static final int FILE_LIMIT = 200_000;
 
     private CodeWriter() {}
 

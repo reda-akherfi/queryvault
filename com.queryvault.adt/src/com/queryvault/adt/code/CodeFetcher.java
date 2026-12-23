@@ -2,12 +2,15 @@ package com.queryvault.adt.code;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import com.queryvault.adt.code.CodeObject.Part;
@@ -47,6 +50,9 @@ public final class CodeFetcher {
                     break;
                 case FUGR:
                     fetchGroup(o);
+                    break;
+                case ENHO:
+                    fetchEnhancement(o);
                     break;
                 case FUNC:
                     if (o.group.isEmpty()) throw new Missing("Function module not found", null);
@@ -155,6 +161,61 @@ public final class CodeFetcher {
             if (!t.isEmpty() && !t.startsWith("*\"*")) return false;
         }
         return true;
+    }
+
+    // ------------------------------------------------------------------ enhancement implementations
+
+    /**
+     * Source code plug-ins (implicit and explicit enhancements) have an address of their own. Other kinds, and systems
+     * without that address, are read through the includes in which SAP stores the code: the name padded to 30, then a suffix.
+     */
+    private void fetchEnhancement(CodeObject o) throws Exception {
+        String tool = "";
+        try {
+            for (String[] r : sql.run("SELECT DISTINCT enhtooltype FROM enhheader\n WHERE enhname = " + CodeResolver.lit(o.name), 10).rows) {
+                tool = r[0].trim();
+            }
+        } catch (Exception e) {
+            o.notes.add("could not determine the kind of enhancement: " + CodeResolver.message(e));
+        }
+        if (tool.startsWith("BADI")) {
+            o.notes.add("BAdI implementation: only settings, the code is in its implementing class");
+            return;
+        }
+        if (!tool.isEmpty()) o.notes.add("kind " + tool);
+        Exception first;
+        try {
+            String text = decode(read(o, ADT + "enhancements/enhoxhh/" + enc(o.name)));
+            if (!text.isBlank()) {
+                o.parts.add(new Part("source code plug-in", text));
+                return;
+            }
+            first = new Missing("The source is empty", null);
+        } catch (Exception e) {
+            first = e;
+        }
+        String prefix = o.name + "=".repeat(Math.max(0, 30 - o.name.length()));
+        List<String> includes = new ArrayList<>();
+        for (String[] r : sql.run("SELECT name FROM trdir\n WHERE name LIKE " + CodeResolver.lit(prefix + "%"), 200).rows) {
+            if (r[0].startsWith(prefix)) includes.add(r[0].trim());
+        }
+        includes.sort(null);
+        for (String n : includes) part(o, "include " + n, ADT + "programs/includes/" + enc(n));
+        if (!o.parts.isEmpty()) return;
+        o.partErrors.clear();
+        if (includes.isEmpty()) throw first;
+        throw new Exception("SAP has the include " + String.join(", ", includes) + ", but ADT did not return it: " + CodeResolver.message(first));
+    }
+
+    /** Some ADT versions wrap the code of an enhancement in XML, encoded as base64. */
+    static String decode(String text) {
+        if (!text.startsWith("<?xml") && !text.startsWith("<enh")) return text;
+        Matcher m = Pattern.compile("<(?:\\w+:)?source[^>]*>([A-Za-z0-9+/=\\s]+)</").matcher(text);
+        StringBuilder sb = new StringBuilder();
+        while (m.find()) {
+            sb.append(new String(Base64.getMimeDecoder().decode(m.group(1)), StandardCharsets.UTF_8)).append('\n');
+        }
+        return sb.length() == 0 ? text : normalize(sb.toString());
     }
 
     // ------------------------------------------------------------------ function groups

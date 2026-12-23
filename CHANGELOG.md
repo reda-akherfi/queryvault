@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.0
+
+- New type `ENHO`: reads the code of enhancement implementations (implicit and explicit source code plug-ins). For a BAdI implementation, the index says that the code is in its implementing class
+- Transports and packages include `ENHO` objects; before, they were listed as having no source code
+- `ALL_CODE.txt` is split at 200,000 instead of 300,000 characters, so that Claude can open every file in full
+
 ## 2.0.1
 
 Corrections after the first run on a real system.

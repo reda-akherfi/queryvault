@@ -15,7 +15,8 @@ public enum CodeType {
     DDLX("ddlx.asddlxs"),
     BDEF("bdef.asbdef"),
     SRVD("srvd.srvdsrv"),
-    TABL("tabl.txt", "TABLE", "STRUCTURE", "STRU");
+    TABL("tabl.txt", "TABLE", "STRUCTURE", "STRU"),
+    ENHO("enho.abap", "ENHANCEMENT");
 
     public final String extension;
     private final String[] aliases;
@@ -40,6 +41,7 @@ public enum CodeType {
             case INCL:
             case FUGR:
             case FUNC:
+            case ENHO:
                 return "*";
             default:
                 return "//";

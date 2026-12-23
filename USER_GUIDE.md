@@ -126,7 +126,7 @@ Every line below `#qv code` is one of these:
 | `tests=yes` | `#qv code` line or a single line | Also read local test classes; they are left out by default. The index says *no test classes* if a class has none |
 | `version=inactive` | `#qv code` line or a single line | Read your changes that aren't activated yet |
 
-**Types:** `CLAS` classes, `INTF` interfaces, `PROG` programs, `INCL` includes, `FUGR` function groups (with all includes and function modules), `FUNC` single function modules, `DDLS` CDS views, `DCLS` access controls, `DDLX` metadata extensions, `BDEF` behavior definitions, `SRVD` service definitions, `TABL` tables and structures. Data elements, domains, message classes and customizing have no source code; read them with queries.
+**Types:** `CLAS` classes, `INTF` interfaces, `PROG` programs, `INCL` includes, `FUGR` function groups (with all includes and function modules), `FUNC` single function modules, `DDLS` CDS views, `DCLS` access controls, `DDLX` metadata extensions, `BDEF` behavior definitions, `SRVD` service definitions, `TABL` tables and structures, `ENHO` enhancement implementations (implicit and explicit enhancements; the code of a BAdI is in its implementing class). Data elements, domains, message classes and customizing have no source code; read them with queries.
 
 **What you get** in the run folder:
 

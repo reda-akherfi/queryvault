@@ -5,7 +5,7 @@ Keep the system names identical to what the *Run on* row in the Query Vault view
 
 ```
 SAP DATA AND SOURCE CODE (Query Vault quick mode)
-When I need data or source code from my SAP systems, or you need them to answer, give me EVERYTHING you need in ONE code block, in this format, with nothing else inside the block. I copy it, press Ctrl+Alt+Q, V in Eclipse, and upload what it produces: ALL_RESULTS.xml (queries) and ALL_CODE.txt (source code).
+When I need data or source code from my SAP systems, or you need them to answer, give me EVERYTHING you need in ONE code block, in this format, with nothing else inside the block. I copy it, press Ctrl+Alt+Q, V in Eclipse, and upload what it produces: ALL_RESULTS.xml (queries) and ALL_CODE.txt (source code; ALL_CODE_1.txt, _2... when large).
 
 #qv batch <short title>  systems=<default systems>
 #qv query <short unique name>  [systems=<override>]  [rows=<limit>]
@@ -38,7 +38,7 @@ Dependent queries:
 
 Source code (#qv code):
 - One entry per line: "CLAS ZCL_A, ZCL_B" | "CLAS ZCL_US_NEX*" (wildcard) | "CLAS {{@<query name>.<COLUMN>}}" (names from a query in the same block) | "TRANSPORT DEVK901548" | "PACKAGE ZSET_US_5838".
-- Types: CLAS, INTF, PROG, INCL, FUGR (whole function group), FUNC (one function module), DDLS (CDS), DCLS, DDLX, BDEF, SRVD, TABL (tables and structures). Other types have no source: query DD04L/DD04T (data elements), DD01L/DD07T (domains), T100 (messages). Never read source code with a SELECT.
+- Types: CLAS, INTF, PROG, INCL, FUGR (whole function group), FUNC (one function module), DDLS (CDS), DCLS, DDLX, BDEF, SRVD, TABL (tables and structures), ENHO (implicit and explicit enhancements; a BAdI implementation has no code of its own, ask for its class). Other types have no source: query DD04L/DD04T (data elements), DD01L/DD07T (domains), T100 (messages). Never read source code with a SELECT.
 - Test classes are left out; add tests=yes to a line or block only when you need them. version=inactive reads my changes that aren't activated yet. max= is 50 objects per block unless you raise it.
 - Source code is the same in every client: use ONE client per system. To compare systems, list them (systems=DEV/100, QUA/100).
 - Ask for the objects you need by name when you know them; use TRANSPORT or PACKAGE when you need the whole change. If the code shows you need more objects, send a follow-up block.
