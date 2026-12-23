@@ -31,10 +31,13 @@ jobs:
         run: mvn -B -ntp clean verify
 
       - name: Check that the plug-in is complete
+        env:
+          EXTRA: icons/tab_code.png com/queryvault/adt/adt/AdtSource.class com/queryvault/adt/code/CodeWriter.class
         run: |
           jar=$(ls com.queryvault.site/target/repository/plugins/com.queryvault.adt_*.jar)
           unzip -l "$jar" > contents.txt
-          for f in plugin.xml icons/vault.png com/queryvault/adt/ui/QueryVaultView.class com/queryvault/adt/ui/ResultsView.class; do
+          for f in plugin.xml icons/vault.png com/queryvault/adt/ui/QueryVaultView.class com/queryvault/adt/ui/ResultsView.class \
+                   $EXTRA; do
             grep -q "$f" contents.txt || { echo "::error::$f is missing in $jar"; exit 1; }
           done
           echo "$jar"; tail -1 contents.txt
